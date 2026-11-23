@@ -1,28 +1,51 @@
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import AllowAny
-from django.db.models import Exists, OuterRef
+
+from bookings.services import overlapping_bookings
 
 from .models import City, Hotel, Room
+from .pagination import OptionalPageNumberPagination
 from .serializers import (
-    CitySerializer, HotelDetailSerializer, HotelListFilters, HotelSerializer,
+    CityListSerializer, HotelDetailSerializer, HotelListFilters, HotelSerializer,
     RoomDetailSerializer, RoomListFilters, RoomSerializer,
 )
-from bookings.services import overlapping_bookings
 
 
 # ქალაქების საჯარო სია
 class CityListView(ListAPIView):
     authentication_classes = []
     permission_classes = [AllowAny]
-    queryset = City.objects.all()
-    serializer_class = CitySerializer
+    serializer_class = CityListSerializer
+
+    def get_queryset(self):
+        published_hotels = Hotel.objects.filter(
+            city=OuterRef('pk'),
+            is_active=True,
+            publication_status=Hotel.PublicationStatus.PUBLISHED,
+        )
+        return City.objects.annotate(
+            hotels_count=Count(
+                'hotels',
+                filter=Q(
+                    hotels__is_active=True,
+                    hotels__publication_status=Hotel.PublicationStatus.PUBLISHED,
+                ),
+            ),
+            cover_photo=Subquery(
+                published_hotels.exclude(photo='')
+                .order_by('name', 'pk')
+                .values('photo')[:1]
+            ),
+        )
 
 
-# სასტუმროების სია ქალაქის ფილტრით
+# სასტუმროების სია ქალაქის და ტექსტური ძებნის ფილტრით
 class HotelListView(ListAPIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     serializer_class = HotelSerializer
+    pagination_class = OptionalPageNumberPagination
 
     def get_queryset(self):
         # შემოსული ფილტრის შემოწმება
@@ -35,9 +58,17 @@ class HotelListView(ListAPIView):
             publication_status=Hotel.PublicationStatus.PUBLISHED,
         ).select_related('city')
         city_id = filters.validated_data.get('city')
+        search = (filters.validated_data.get('search') or '').strip()
 
         if city_id is not None:
             hotels = hotels.filter(city_id=city_id)
+
+        if search:
+            hotels = hotels.filter(
+                Q(name__icontains=search)
+                | Q(address__icontains=search)
+                | Q(city__name__icontains=search)
+            )
 
         return hotels
 
@@ -58,6 +89,7 @@ class RoomListView(ListAPIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     serializer_class = RoomSerializer
+    pagination_class = OptionalPageNumberPagination
 
     def get_queryset(self):
         # ძებნის პარამეტრების შემოწმება
@@ -72,8 +104,19 @@ class RoomListView(ListAPIView):
         ).select_related('hotel__city')
 
         # არჩეული ფილტრების გამოყენება
+        if 'city' in values:
+            rooms = rooms.filter(hotel__city_id=values['city'])
+
         if 'hotel' in values:
             rooms = rooms.filter(hotel_id=values['hotel'])
+
+        search = (values.get('search') or '').strip()
+        if search:
+            rooms = rooms.filter(
+                Q(name__icontains=search)
+                | Q(hotel__name__icontains=search)
+                | Q(hotel__city__name__icontains=search)
+            )
 
         if 'room_type' in values:
             rooms = rooms.filter(room_type=values['room_type'])

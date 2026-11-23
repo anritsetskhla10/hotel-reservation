@@ -1,4 +1,6 @@
 from django.conf import settings
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import DateRangeField, RangeOperators
 from django.db import models
 
 
@@ -58,6 +60,16 @@ class Booking(models.Model):
         ordering = ['-created_at']
         verbose_name = 'ჯავშანი'
         verbose_name_plural = 'ჯავშნები'
+        indexes = [
+            models.Index(
+                fields=['room', 'status', 'check_in', 'check_out'],
+                name='booking_room_status_dates_idx',
+            ),
+            models.Index(
+                fields=['user', '-created_at'],
+                name='booking_user_created_idx',
+            ),
+        ]
 
         constraints = [
             # გასვლა შესვლის შემდეგ უნდა იყოს
@@ -89,6 +101,25 @@ class Booking(models.Model):
                     )
                 ),
                 name='booking_status_matches_cancellation',
+            ),
+
+            # ერთ ნომერზე გადაფარული დადასტურებული ჯავშნების გამორიცხვა
+            ExclusionConstraint(
+                name='exclude_overlapping_confirmed_bookings',
+                expressions=[
+                    ('room', RangeOperators.EQUAL),
+                    (
+                        models.Func(
+                            models.F('check_in'),
+                            models.F('check_out'),
+                            models.Value('[)'),
+                            function='daterange',
+                            output_field=DateRangeField(),
+                        ),
+                        RangeOperators.OVERLAPS,
+                    ),
+                ],
+                condition=models.Q(status='confirmed'),
             ),
         ]
 

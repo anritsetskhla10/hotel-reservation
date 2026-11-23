@@ -1,8 +1,11 @@
-from rest_framework import serializers
 from decimal import Decimal
 
-from .models import City, Hotel, HotelPhoto, Room, RoomPhoto
+from django.core.files.storage import default_storage
+from rest_framework import serializers
+
 from bookings.services import validate_booking_dates
+
+from .models import City, Hotel, HotelPhoto, Room, RoomPhoto
 
 
 # ქალაქის მონაცემები
@@ -10,6 +13,23 @@ class CitySerializer(serializers.ModelSerializer):
     class Meta:
         model = City
         fields = ('id', 'name')
+
+
+# ქალაქების საჯარო სია სასტუმროების რაოდენობითა და ქავერით
+class CityListSerializer(CitySerializer):
+    hotels_count = serializers.IntegerField(read_only=True)
+    cover_photo = serializers.SerializerMethodField()
+
+    class Meta(CitySerializer.Meta):
+        fields = ('id', 'name', 'hotels_count', 'cover_photo')
+
+    def get_cover_photo(self, obj):
+        photo_name = getattr(obj, 'cover_photo', None)
+        if not photo_name:
+            return None
+        url = default_storage.url(photo_name)
+        request = self.context.get('request')
+        return request.build_absolute_uri(url) if request is not None else url
 
 
 # სასტუმროს მონაცემები ქალაქის ინფორმაციით
@@ -24,6 +44,7 @@ class HotelSerializer(serializers.ModelSerializer):
 # სასტუმროების ფილტრის შემოწმება
 class HotelListFilters(serializers.Serializer):
     city = serializers.IntegerField(required=False, min_value=1)
+    search = serializers.CharField(required=False, max_length=100, allow_blank=True)
 
 
 # ნომრის მონაცემები სასტუმროსა და ქალაქის ინფორმაციით
@@ -90,7 +111,9 @@ class RoomListFilters(serializers.Serializer):
         choices=('price_asc', 'price_desc'),
         required=False,
     )
+    city = serializers.IntegerField(required=False, min_value=1)
     hotel = serializers.IntegerField(required=False, min_value=1)
+    search = serializers.CharField(required=False, max_length=100, allow_blank=True)
     guests = serializers.IntegerField(required=False, min_value=1)
     room_type = serializers.ChoiceField(
         choices=Room.RoomType.choices,

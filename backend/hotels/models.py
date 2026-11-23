@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from .validators import validate_uploaded_image
+
 class City(models.Model):
     name = models.CharField(max_length=100, unique=True)
 
@@ -41,7 +43,10 @@ class Hotel(models.Model):
     name = models.CharField(max_length=200)
     description = models.TextField()
     address = models.CharField(max_length=255)
-    photo = models.ImageField(upload_to='hotels/')
+    photo = models.ImageField(
+        upload_to='hotels/',
+        validators=[validate_uploaded_image],
+    )
     is_active = models.BooleanField(default=True)
 
     # ახალი სასტუმრო განხილვას ელოდება
@@ -56,6 +61,12 @@ class Hotel(models.Model):
         ordering = ['name']
         verbose_name = 'სასტუმრო'
         verbose_name_plural = 'სასტუმროები'
+        indexes = [
+            models.Index(
+                fields=['publication_status', 'is_active', 'city'],
+                name='hotel_public_city_idx',
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -106,7 +117,10 @@ class Room(models.Model):
     capacity = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
     )
-    photo = models.ImageField(upload_to='rooms/')
+    photo = models.ImageField(
+        upload_to='rooms/',
+        validators=[validate_uploaded_image],
+    )
     is_featured = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
@@ -114,6 +128,12 @@ class Room(models.Model):
         ordering = ['hotel_id', 'room_number']
         verbose_name = 'ნომერი'
         verbose_name_plural = 'ნომრები'
+        indexes = [
+            models.Index(
+                fields=['hotel', 'is_active', 'price_per_night'],
+                name='room_hotel_active_price_idx',
+            ),
+        ]
 
         constraints = [
             # ოთახის ნომერი სასტუმროს ფარგლებში უნიკალურია
@@ -128,6 +148,16 @@ class Room(models.Model):
             models.CheckConstraint(
                 condition=models.Q(capacity__gte=1),
                 name='room_capacity_at_least_one',
+            ),
+            # ფიქსირებული ტიპის ნომრების ტევადობის კონსტრეინტი
+            models.CheckConstraint(
+                condition=(
+                    (models.Q(room_type='single') & models.Q(capacity=1))
+                    | (models.Q(room_type__in=('double', 'twin')) & models.Q(capacity=2))
+                    | (models.Q(room_type='triple') & models.Q(capacity=3))
+                    | models.Q(room_type__in=('family', 'deluxe', 'other'))
+                ),
+                name='room_fixed_type_capacity',
             ),
         ]
 
@@ -147,7 +177,11 @@ class Room(models.Model):
 # სასტუმროს დამატებითი ფოტოები
 class HotelPhoto(models.Model):
     hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name='gallery')
-    image = models.ImageField('ფოტო', upload_to='hotels/gallery/')
+    image = models.ImageField(
+        'ფოტო',
+        upload_to='hotels/gallery/',
+        validators=[validate_uploaded_image],
+    )
     caption = models.CharField('აღწერა', max_length=200, blank=True)
     position = models.PositiveIntegerField('რიგითობა', default=0)
 
@@ -163,7 +197,11 @@ class HotelPhoto(models.Model):
 # ნომრის დამატებითი ფოტოები
 class RoomPhoto(models.Model):
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='gallery')
-    image = models.ImageField('ფოტო', upload_to='rooms/gallery/')
+    image = models.ImageField(
+        'ფოტო',
+        upload_to='rooms/gallery/',
+        validators=[validate_uploaded_image],
+    )
     caption = models.CharField('აღწერა', max_length=200, blank=True)
     position = models.PositiveIntegerField('რიგითობა', default=0)
 

@@ -1,8 +1,11 @@
 from django import forms
+from django.contrib.auth import get_user_model
 
 from hotels.models import Hotel, Room
 
 from .models import Booking
+
+User = get_user_model()
 
 
 class RoomChoiceField(forms.ModelChoiceField):
@@ -11,6 +14,13 @@ class RoomChoiceField(forms.ModelChoiceField):
 
 
 class BookingCreateForm(forms.ModelForm):
+    user = forms.ModelChoiceField(
+        label='სტუმარი',
+        queryset=User.objects.filter(
+            is_active=True,
+            is_staff=False,
+        ).order_by('username'),
+    )
     room = RoomChoiceField(
         label='ნომერი',
         queryset=Room.objects.filter(
@@ -23,6 +33,7 @@ class BookingCreateForm(forms.ModelForm):
     class Meta:
         model = Booking
         fields = (
+            'user',
             'room',
             'contact_name',
             'contact_phone',

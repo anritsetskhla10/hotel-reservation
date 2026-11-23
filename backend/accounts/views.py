@@ -5,7 +5,7 @@ from django.views.decorators.http import require_GET
 from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -17,7 +17,12 @@ from rest_framework.views import APIView
 
 
 from .permissions import IsSiteUser
-from .serializers import LoginSerializer, RegisterSerializer
+from .serializers import (
+    LoginSerializer,
+    PasswordChangeSerializer,
+    ProfileUpdateSerializer,
+    RegisterSerializer,
+)
 
 
 @require_GET
@@ -30,6 +35,7 @@ class RegisterView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     parser_classes = [JSONParser]
+    throttle_scope = 'auth_register'
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
@@ -54,6 +60,7 @@ class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     parser_classes = [JSONParser]
+    throttle_scope = 'auth_login'
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -82,18 +89,58 @@ class LoginView(APIView):
 class MeView(APIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
+    parser_classes = [JSONParser]
 
-    def get(self, request):
-        user = request.user
-
-        return Response({
+    def _serialize_user(self, user):
+        return {
             'id': user.pk,
             'username': user.username,
             'first_name': user.first_name,
             'last_name': user.last_name,
             'email': user.email,
             'phone': user.phone,
-        })
+        }
+
+    def get(self, request):
+        return Response(self._serialize_user(request.user))
+
+    def patch(self, request):
+        serializer = ProfileUpdateSerializer(
+            request.user,
+            data=request.data,
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            with transaction.atomic():
+                user = serializer.save()
+        except IntegrityError as error:
+            raise ValidationError({
+                'email': 'ეს ელფოსტა უკვე გამოყენებულია.'
+            }) from error
+
+        return Response(self._serialize_user(user))
+
+
+class PasswordChangeView(APIView):
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsSiteUser]
+    parser_classes = [JSONParser]
+    throttle_scope = 'auth_login'
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(
+            data=request.data,
+            context={'user': request.user},
+        )
+        serializer.is_valid(raise_exception=True)
+
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save(update_fields=['password'])
+        update_session_auth_hash(request, request.user)
+
+        return Response({'detail': 'პაროლი წარმატებით შეიცვალა.'})
 
 class LogoutView(APIView):
     authentication_classes = [SessionAuthentication]

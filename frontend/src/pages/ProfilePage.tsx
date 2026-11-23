@@ -1,21 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { getJson, postWithCsrf } from '../lib/api'
+import { getJson, postWithCsrf, sendWithCsrf } from '../lib/api'
+import { useAuth } from '../lib/authContext'
 import BookingCard from '../components/BookingCard'
 import { todayInTbilisi } from '../lib/bookingDates'
-import type { Booking } from '../types/api'
+import type { AuthUser, Booking } from '../types/api'
 import BookingsPage from './BookingsPage'
 import MyHotelsPage from './MyHotelsPage'
 import IncomingBookingsPage from './IncomingBookingsPage'
-
-type Profile = {
-  username: string
-  first_name: string
-  last_name: string
-  email: string
-  phone: string
-}
 
 const sections = [
   ['', 'მიმოხილვა'],
@@ -28,36 +21,14 @@ const sections = [
 export default function ProfilePage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { user: profile, loading, error: authError, refreshAuth, clearAuth } = useAuth()
   const requestedTab = searchParams.get('tab') ?? ''
   const tab = sections.find(([key]) => key === requestedTab)?.[0] ?? ''
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [needsLogin, setNeedsLogin] = useState(false)
-  const [error, setError] = useState('')
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    getJson<Profile>('/api/auth/me/', controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setProfile(data)
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-
-        if (
-          error instanceof Error &&
-          ['HTTP 401', 'HTTP 403'].includes(error.message)
-        ) {
-          setNeedsLogin(true)
-        } else {
-          setError('პროფილის ჩატვირთვა ვერ მოხერხდა.')
-        }
-      })
-
-    return () => controller.abort()
-  }, [])
+  const needsLogin = !loading && !authError && !profile
+  const error = authError ? 'პროფილის ჩატვირთვა ვერ მოხერხდა.' : ''
 
   async function handleLogout() {
     if (loggingOut) return
@@ -72,6 +43,7 @@ export default function ProfilePage() {
         throw new Error('Logout failed')
       }
 
+      clearAuth()
       navigate('/login', { replace: true })
     } catch {
       setLogoutError('გამოსვლა ვერ მოხერხდა. სცადეთ ხელახლა.')
@@ -124,19 +96,11 @@ export default function ProfilePage() {
           : tab === 'hotels' ? <MyHotelsPage />
           : tab === 'incoming' ? <IncomingBookingsPage />
           : tab === 'account' ? (
-            <>
-              <h1 className="d-title">პირადი ინფორმაცია</h1>
-              <dl className="d-panel grid gap-5 sm:grid-cols-2">
-                {[
-                  ['სახელი და გვარი', fullName],
-                  ['მომხმარებლის სახელი', profile.username],
-                  ['ელფოსტა', profile.email],
-                  ['ტელეფონი', profile.phone],
-                ].map(([label, value]) => (
-                  <div key={label}><dt className="text-sm text-stone-600">{label}</dt><dd className="wrap-break-word font-medium">{value || '—'}</dd></div>
-                ))}
-              </dl>
-            </>
+            <AccountSettings
+              key={`${profile.id}:${profile.email}:${profile.phone}`}
+              profile={profile}
+              onUpdated={() => void refreshAuth()}
+            />
           ) : <ProfileOverview name={profile.first_name || profile.username} />}
       </div>
     </main>
@@ -191,6 +155,161 @@ function ProfileOverview({ name }: { name: string }) {
       </div>
       {pending > 0 && <p className="d-notice">{pending} შენი მოთხოვნა მოლოდინშია. <Link to="/profile?tab=bookings&status=pending" className="font-semibold text-brand underline">სტატუსის ნახვა</Link></p>}
     </>
+  )
+}
+
+function firstErrorMessage(payload: Record<string, unknown> | null, fallback: string) {
+  const messages = Object.values(payload ?? {})
+    .flat()
+    .filter((value): value is string => typeof value === 'string')
+  return messages.join(' ') || fallback
+}
+
+function AccountSettings({
+  profile,
+  onUpdated,
+}: {
+  profile: AuthUser
+  onUpdated: () => void
+}) {
+  const [savingProfile, setSavingProfile] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [profileNotice, setProfileNotice] = useState('')
+
+  const [savingPassword, setSavingPassword] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordNotice, setPasswordNotice] = useState('')
+
+  async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (savingProfile) return
+    const formData = new FormData(event.currentTarget)
+    setSavingProfile(true)
+    setProfileError('')
+    setProfileNotice('')
+
+    try {
+      const response = await sendWithCsrf('/api/auth/me/', 'PATCH', {
+        first_name: String(formData.get('first_name') ?? '').trim(),
+        last_name: String(formData.get('last_name') ?? '').trim(),
+        email: String(formData.get('email') ?? '').trim(),
+        phone: String(formData.get('phone') ?? '').trim(),
+      })
+
+      if (response.status === 400) {
+        const errors: Record<string, unknown> | null = await response.json().catch(() => null)
+        setProfileError(firstErrorMessage(errors, 'შეამოწმეთ პირადი მონაცემები.'))
+        return
+      }
+      if (!response.ok) throw new Error('Profile update failed')
+
+      setProfileNotice('პირადი ინფორმაცია განახლდა.')
+      onUpdated()
+    } catch {
+      setProfileError('მონაცემების განახლება ვერ მოხერხდა. სცადეთ ხელახლა.')
+    } finally {
+      setSavingProfile(false)
+    }
+  }
+
+  async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (savingPassword) return
+    const form = event.currentTarget
+    const formData = new FormData(form)
+    const currentPassword = String(formData.get('current_password') ?? '')
+    const newPassword = String(formData.get('new_password') ?? '')
+    const newPasswordConfirm = String(formData.get('new_password_confirm') ?? '')
+
+    setPasswordError('')
+    setPasswordNotice('')
+
+    if (newPassword !== newPasswordConfirm) {
+      setPasswordError('ახალი პაროლები ერთმანეთს არ ემთხვევა.')
+      return
+    }
+
+    setSavingPassword(true)
+    try {
+      const response = await postWithCsrf('/api/auth/password/', {
+        current_password: currentPassword,
+        new_password: newPassword,
+        new_password_confirm: newPasswordConfirm,
+      })
+
+      if (response.status === 400) {
+        const errors: Record<string, unknown> | null = await response.json().catch(() => null)
+        setPasswordError(firstErrorMessage(errors, 'შეამოწმეთ პაროლის ველები.'))
+        return
+      }
+      if (!response.ok) throw new Error('Password change failed')
+
+      form.reset()
+      setPasswordNotice('პაროლი წარმატებით შეიცვალა.')
+    } catch {
+      setPasswordError('პაროლის შეცვლა ვერ მოხერხდა. სცადეთ ხელახლა.')
+    } finally {
+      setSavingPassword(false)
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <h1 className="d-title">პირადი ინფორმაცია</h1>
+
+      <form onSubmit={handleProfileSubmit} className="d-panel space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">ანგარიშის მონაცემები</h2>
+          <p className="text-sm text-stone-600">მომხმარებელი: <strong>{profile.username}</strong></p>
+        </div>
+        <fieldset disabled={savingProfile} className="grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-sm">
+            <span>სახელი</span>
+            <input name="first_name" maxLength={150} defaultValue={profile.first_name} required className="d-control" />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>გვარი</span>
+            <input name="last_name" maxLength={150} defaultValue={profile.last_name} required className="d-control" />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>ელფოსტა</span>
+            <input name="email" type="email" maxLength={254} defaultValue={profile.email} required className="d-control" />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>ტელეფონი</span>
+            <input name="phone" type="tel" maxLength={20} defaultValue={profile.phone} required className="d-control" />
+          </label>
+        </fieldset>
+        {profileError && <p role="alert" className="text-sm text-red-700">{profileError}</p>}
+        {profileNotice && <p role="status" className="d-notice">{profileNotice}</p>}
+        <button type="submit" disabled={savingProfile} className="d-button">
+          {savingProfile ? 'ინახება…' : 'ცვლილებების შენახვა'}
+        </button>
+      </form>
+
+      <form onSubmit={handlePasswordSubmit} className="d-panel space-y-4">
+        <h2 className="text-lg font-semibold">პაროლის შეცვლა</h2>
+        <fieldset disabled={savingPassword} className="grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-sm sm:col-span-2">
+            <span>მიმდინარე პაროლი</span>
+            <input name="current_password" type="password" autoComplete="current-password" required className="d-control" />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>ახალი პაროლი</span>
+            <input name="new_password" type="password" autoComplete="new-password" required className="d-control" />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>გაიმეორეთ ახალი პაროლი</span>
+            <input name="new_password_confirm" type="password" autoComplete="new-password" required className="d-control" />
+          </label>
+        </fieldset>
+        {passwordError && <p role="alert" className="text-sm text-red-700">{passwordError}</p>}
+        {passwordNotice && <p role="status" className="d-notice">{passwordNotice}</p>}
+        <button type="submit" disabled={savingPassword} className="d-button d-secondary">
+          {savingPassword ? 'იცვლება…' : 'პაროლის განახლება'}
+        </button>
+      </form>
+    </div>
   )
 }
 

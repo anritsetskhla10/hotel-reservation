@@ -7,9 +7,15 @@ from rest_framework.generics import GenericAPIView, ListAPIView, ListCreateAPIVi
 from rest_framework.response import Response
 
 from accounts.permissions import IsSiteUser
+from hotels.pagination import OptionalPageNumberPagination
 
 from .models import Booking
-from .serializers import BookingCreateSerializer, BookingListFilters, BookingSerializer
+from .serializers import (
+    BookingCreateSerializer,
+    BookingListFilters,
+    BookingSerializer,
+    IncomingBookingListFilters,
+)
 from .services import (
     BookingConflict, OwnHotelBookingDenied, cancel_booking, create_booking,
     decide_booking,
@@ -21,6 +27,11 @@ class BookingListCreateView(ListCreateAPIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
     serializer_class = BookingSerializer
+    pagination_class = OptionalPageNumberPagination
+
+    def get_throttles(self):
+        self.throttle_scope = 'booking_create' if self.request.method == 'POST' else None
+        return super().get_throttles()
 
     def get_queryset(self):
         bookings = Booking.objects.filter(
@@ -101,11 +112,24 @@ class IncomingBookingListView(ListAPIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
     serializer_class = BookingSerializer
+    pagination_class = OptionalPageNumberPagination
 
     def get_queryset(self):
-        return Booking.objects.filter(
+        filters = IncomingBookingListFilters(data=self.request.query_params.dict())
+        filters.is_valid(raise_exception=True)
+        values = filters.validated_data
+
+        bookings = Booking.objects.filter(
             room__hotel__owner=self.request.user,
         ).select_related('room__hotel__city')
+
+        if 'status' in values:
+            bookings = bookings.filter(status=values['status'])
+
+        if 'hotel' in values:
+            bookings = bookings.filter(room__hotel_id=values['hotel'])
+
+        return bookings
 
 
 # მფლობელის მიერ დადასტურება ან უარყოფა

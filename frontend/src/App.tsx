@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes, Navigate, Link } from 'react-router'
+import AuthProvider from './components/AuthProvider'
 import HotelsPage from './pages/HotelsPage'
 import HotelDetailPage from './pages/HotelDetailPage'
 import SiteHeader from './components/SiteHeader'
@@ -14,6 +15,7 @@ import InfoPage from './pages/InfoPage'
 export default function App() {
   return (
     <BrowserRouter>
+    <AuthProvider>
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <div className="flex-1">
@@ -45,6 +47,7 @@ export default function App() {
       </div>
       <SiteFooter />
     </div>
+    </AuthProvider>
   </BrowserRouter>
   )
 }

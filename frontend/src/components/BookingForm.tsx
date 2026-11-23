@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
 import { postWithCsrf } from '../lib/api'
+import { useAuth } from '../lib/authContext'
+import { calculateTotal, countNights } from '../lib/bookingPricing'
 
 export type BookingDates = {
   check_in: string
@@ -29,21 +31,6 @@ const fields = [
   { name: 'check_out', label: 'გასვლის თარიღი', type: 'date' },
 ] as const
 
-function countNights({ check_in, check_out }: BookingDates) {
-  const start = Date.parse(`${check_in}T00:00:00Z`)
-  const end = Date.parse(`${check_out}T00:00:00Z`)
-  const nights = (end - start) / 86_400_000
-
-  return Number.isInteger(nights) && nights > 0 ? nights : 0
-}
-
-function calculateTotal(price: string, nights: number) {
-  const [lari, tetri = ''] = price.split('.')
-  const total = (BigInt(lari) * 100n + BigInt(tetri.padEnd(2, '0'))) * BigInt(nights)
-
-  return `${total / 100n}.${String(total % 100n).padStart(2, '0')}`
-}
-
 export default function BookingForm({
   roomId,
   pricePerNight,
@@ -51,12 +38,17 @@ export default function BookingForm({
   onDateChange,
   onBookingCreated,
 }: BookingFormProps) {
+  const { user } = useAuth()
   const [booking, setBooking] = useState<CreatedBooking | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [needsLogin, setNeedsLogin] = useState(false)
   const [error, setError] = useState('')
   const nights = countNights(dates)
   const total = nights > 0 ? calculateTotal(pricePerNight, nights) : null
+  const defaultContactName = user
+    ? `${user.first_name} ${user.last_name}`.trim() || user.username
+    : ''
+  const defaultContactPhone = user?.phone ?? ''
 
   const roomQuery = new URLSearchParams()
   if (dates.check_in) roomQuery.set('check_in', dates.check_in)
@@ -151,14 +143,20 @@ export default function BookingForm({
         {fields.map((field) => {
           const { name, label, type } = field
           const isDate = name === 'check_in' || name === 'check_out'
+          const defaultValue = name === 'contact_name'
+            ? defaultContactName
+            : name === 'contact_phone'
+              ? defaultContactPhone
+              : undefined
 
           return (
-            <label key={name} className="block space-y-1 text-sm">
+            <label key={`${name}:${user?.id ?? 'guest'}`} className="block space-y-1 text-sm">
               <span>{label}</span>
               <input
                 name={name}
                 type={type}
                 maxLength={'maxLength' in field ? field.maxLength : undefined}
+                defaultValue={isDate ? undefined : defaultValue}
                 value={isDate ? dates[name] : undefined}
                 onChange={(event) => {
                   if (isDate) onDateChange(name, event.currentTarget.value)

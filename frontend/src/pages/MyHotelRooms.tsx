@@ -82,6 +82,10 @@ export default function MyHotelRooms({ hotelId }: { hotelId: number }) {
       const response = await sendWithCsrf(`${endpoint}${room.id}/featured/`, 'PATCH', {
         is_featured: !room.is_featured,
       })
+      if (response.status === 401 || response.status === 403) {
+        setFeaturedError('მონაცემების შესანახად განაახლეთ გვერდი და შეამოწმეთ შესვლა.')
+        return
+      }
       if (!response.ok) throw new Error('Featured update failed')
       const { is_featured }: { is_featured: boolean } = await response.json()
       setRooms((current) => current?.map((item) => item.id === room.id
@@ -206,6 +210,10 @@ function RoomForm({ endpoint, room, onSaved }: {
             .map((message) => fieldLabels[field] ? `${fieldLabels[field]} — ${message}` : message),
         )
         setSubmitError(messages.join(' ') || 'შეამოწმეთ ნომრის მონაცემები.')
+        return
+      }
+      if (response.status === 401 || response.status === 403) {
+        setSubmitError('მონაცემების შესანახად განაახლეთ გვერდი და შეამოწმეთ შესვლა.')
         return
       }
       if (!response.ok) throw new Error('Room save failed')

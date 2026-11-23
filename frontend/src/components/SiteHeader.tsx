@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
-import { getJson } from '../lib/api'
+import { useAuth } from '../lib/authContext'
 
 const navigation = [
   { path: '/', label: 'მთავარი' },
@@ -17,21 +16,8 @@ const linkClass =
 
 export default function SiteHeader() {
   const location = useLocation()
-  const [signedIn, setSignedIn] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    getJson<{ username: string }>('/api/auth/me/', controller.signal)
-      .then(() => {
-        if (!controller.signal.aborted) setSignedIn(true)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setSignedIn(false)
-      })
-
-    return () => controller.abort()
-  }, [location.key])
+  const { user } = useAuth()
+  const signedIn = user !== null
 
   return (
     <header className="relative z-20 border-b border-stone-200 bg-white">

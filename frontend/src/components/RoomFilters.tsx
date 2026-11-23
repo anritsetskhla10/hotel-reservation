@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import type { RoomType } from '../types/api'
+import { getJson } from '../lib/api'
+import { todayInTbilisi } from '../lib/bookingDates'
+import type { City, RoomType } from '../types/api'
 
 const inputClass = 'd-control'
 
@@ -26,7 +28,21 @@ const fields = [
 export default function RoomFilters() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [error, setError] = useState('')
+  const [cities, setCities] = useState<City[]>([])
+  const [selectedCity, setSelectedCity] = useState(searchParams.get('city') ?? '')
   const hotelId = searchParams.get('hotel')
+  const today = todayInTbilisi()
+
+  useEffect(() => {
+    if (hotelId) return
+    const controller = new AbortController()
+    getJson<City[]>('/api/cities/', controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setCities(data)
+      })
+      .catch(() => { /* ქალაქების სია დროებით მიუწვდომელია. */ })
+    return () => controller.abort()
+  }, [hotelId])
 
   return (
     <form
@@ -49,6 +65,10 @@ export default function RoomFilters() {
           setError('მიუთითეთ შესვლისა და გასვლის ორივე თარიღი.')
           return
         }
+        if (checkIn && checkIn < today) {
+          setError('შესვლის თარიღი წარსულში არ უნდა იყოს.')
+          return
+        }
         if (checkIn && checkOut && checkOut <= checkIn) {
           setError('გასვლის თარიღი შესვლაზე გვიან უნდა იყოს.')
           return
@@ -66,10 +86,37 @@ export default function RoomFilters() {
       }}
       onReset={() => {
         setError('')
+        setSelectedCity('')
         setSearchParams(hotelId ? { hotel: hotelId } : {})
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <label className="space-y-1 text-sm">
+          <span>ძებნა</span>
+          <input
+            className={inputClass}
+            name="search"
+            type="search"
+            maxLength={100}
+            placeholder="ნომერი ან სასტუმრო"
+            defaultValue={searchParams.get('search') ?? ''}
+          />
+        </label>
+
+        {!hotelId && (
+          <label className="space-y-1 text-sm">
+            <span>ქალაქი</span>
+            <select name="city" className={inputClass}
+              value={selectedCity}
+              onChange={(event) => setSelectedCity(event.currentTarget.value)}>
+              <option value="">ყველა ქალაქი</option>
+              {cities.map((city) => (
+                <option key={city.id} value={String(city.id)}>{city.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <label className="space-y-1 text-sm">
           <span>ნომრის ტიპი</span>
           <select name="room_type" className={inputClass}
@@ -88,7 +135,7 @@ export default function RoomFilters() {
               className={inputClass}
               name={name}
               type={type}
-              min={min}
+              min={type === 'date' ? today : min}
               step={step}
               defaultValue={searchParams.get(name) ?? ''}
             />

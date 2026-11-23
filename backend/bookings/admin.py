@@ -5,7 +5,9 @@ from django.template.response import TemplateResponse
 
 from .forms import BookingCreateForm
 from .models import Booking
-from .services import BookingConflict, cancel_booking, create_booking
+from .services import (
+    BookingConflict, OwnHotelBookingDenied, cancel_booking, create_booking,
+)
 
 
 # ჯავშნების ადმინისტრირება
@@ -66,7 +68,7 @@ class BookingAdmin(admin.ModelAdmin):
             try:
                 with transaction.atomic():
                     booking = create_booking(
-                        user=request.user,
+                        user=data['user'],
                         room_id=data['room'].pk,
                         contact_name=data['contact_name'],
                         contact_phone=data['contact_phone'],
@@ -74,6 +76,8 @@ class BookingAdmin(admin.ModelAdmin):
                         check_out=data['check_out'],
                     )
                     self.log_addition(request, booking, 'ჯავშანი შეიქმნა.')
+            except OwnHotelBookingDenied as error:
+                form.add_error('user', str(error))
             except ValidationError as error:
                 for message in error.messages:
                     form.add_error(None, message)

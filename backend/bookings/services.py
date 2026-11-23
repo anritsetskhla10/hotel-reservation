@@ -5,6 +5,11 @@ from django.utils import timezone
 from hotels.models import Hotel, Room
 
 from .models import Booking
+from .notifications import (
+    notify_guest_booking_decision,
+    notify_owner_booking_cancelled,
+    notify_owner_new_booking,
+)
 
 
 # საკუთარ სასტუმროში დაჯავშნის შეცდომა
@@ -92,6 +97,21 @@ def create_booking(
             'room': 'არჩეულ პერიოდში ნომერი უკვე დაჯავშნილია.'
         })
 
+    # იმავე მომხმარებლის გადაფარული მოლოდინის მოთხოვნის შეზღუდვა
+    if (
+        status == Booking.Status.PENDING
+        and Booking.objects.filter(
+            user=user,
+            room=room,
+            status=Booking.Status.PENDING,
+            check_in__lt=check_out,
+            check_out__gt=check_in,
+        ).exists()
+    ):
+        raise ValidationError({
+            'room': 'ამ პერიოდზე უკვე გაქვთ გაგზავნილი მოლოდინში მყოფი მოთხოვნა.'
+        })
+
     # მიმდინარე ფასის დაფიქსირება და ჯამის გამოთვლა
     booking = Booking(
         user=user,
@@ -106,6 +126,9 @@ def create_booking(
     )
     booking.full_clean()
     booking.save()
+
+    if booking.status == Booking.Status.PENDING:
+        notify_owner_new_booking(booking)
 
     return booking
 
@@ -136,9 +159,13 @@ def cancel_booking(*, user, booking_id):
     if booking.status == Booking.Status.REJECTED:
         raise BookingConflict('უარყოფილი მოთხოვნის გაუქმება შეუძლებელია.')
 
+    if booking.check_in <= timezone.localdate():
+        raise BookingConflict('შესვლის დღეს ან მის შემდეგ ჯავშნის გაუქმება შეუძლებელია.')
+
     booking.status = Booking.Status.CANCELLED
     booking.cancelled_at = timezone.now()
     booking.save(update_fields=['status', 'cancelled_at'])
+    notify_owner_booking_cancelled(booking)
 
     return booking
 
@@ -191,5 +218,6 @@ def decide_booking(*, owner, booking_id, confirm):
 
     booking.status = new_status
     booking.save(update_fields=['status'])
+    notify_guest_booking_decision(booking)
 
     return booking

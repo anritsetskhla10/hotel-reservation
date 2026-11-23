@@ -1,6 +1,26 @@
+export type AuthUser = {
+  id: number
+  username: string
+  first_name: string
+  last_name: string
+  email: string
+  phone: string
+}
+
 export type City = {
   id: number
   name: string
+  hotels_count?: number
+  cover_photo?: string | null
+}
+
+export type PaginatedResponse<T> = {
+  count: number
+  page: number
+  total_pages: number
+  next: string | null
+  previous: string | null
+  results: T[]
 }
 
 export type Hotel = {
@@ -41,6 +61,7 @@ export type RoomDetail = Room & { gallery: GalleryPhoto[] }
 
 export type Booking = {
   id: number
+  hotel?: number
   hotel_name: string
   hotel_photo: string | null
   city: City

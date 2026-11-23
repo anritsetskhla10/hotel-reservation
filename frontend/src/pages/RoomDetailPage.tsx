@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import BookingForm, { type BookingDates } from '../components/BookingForm'
 import RoomAvailabilityCalendar from '../components/RoomAvailabilityCalendar'
 import { getJson } from '../lib/api'
+import { useAuth } from '../lib/authContext'
 import type { Room, RoomDetail } from '../types/api'
 import PhotoGallery from '../components/PhotoGallery'
 
@@ -17,6 +18,7 @@ function readDate(value: string | null) {
 }
 
 function RoomDetails({ id }: { id: string }) {
+  const { user, loading: authLoading } = useAuth()
   const [searchParams] = useSearchParams()
   const [room, setRoom] = useState<RoomDetail | null>(null)
   const [ownedHotelIds, setOwnedHotelIds] = useState<number[] | null>(null)
@@ -32,14 +34,6 @@ function RoomDetails({ id }: { id: string }) {
 
   useEffect(() => {
     const controller = new AbortController()
-
-    getJson<{ id: number }[]>('/api/my/hotels/', controller.signal)
-      .then((hotels) => {
-        if (!controller.signal.aborted) setOwnedHotelIds(hotels.map(({ id }) => id))
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setOwnedHotelIds([])
-      })
 
     getJson<RoomDetail>(`/api/rooms/${encodeURIComponent(id)}/`, controller.signal)
       .then((data) => {
@@ -61,8 +55,24 @@ function RoomDetails({ id }: { id: string }) {
     }
   }, [id])
 
-  const isOwnRoom = room !== null && (ownedHotelIds?.includes(room.hotel) ?? false)
-  const checkingOwnership = ownedHotelIds === null
+  useEffect(() => {
+    if (authLoading || !user) return
+
+    const controller = new AbortController()
+    getJson<{ id: number }[]>('/api/my/hotels/', controller.signal)
+      .then((hotels) => {
+        if (!controller.signal.aborted) setOwnedHotelIds(hotels.map(({ id }) => id))
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOwnedHotelIds([])
+      })
+
+    return () => controller.abort()
+  }, [authLoading, user])
+
+  const effectiveOwnedHotelIds = user ? ownedHotelIds : []
+  const isOwnRoom = room !== null && (effectiveOwnedHotelIds?.includes(room.hotel) ?? false)
+  const checkingOwnership = authLoading || (user !== null && ownedHotelIds === null)
 
   async function selectDate(date: string) {
     if (!room || isOwnRoom || checkingOwnership || bookingCreated || rangeRequest.current) return

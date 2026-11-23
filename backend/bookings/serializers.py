@@ -7,6 +7,7 @@ from .models import Booking
 
 # ჯავშნის მონაცემები სასტუმროსა და ნომრის ინფორმაციით
 class BookingSerializer(serializers.ModelSerializer):
+    hotel = serializers.IntegerField(source='room.hotel_id', read_only=True)
     hotel_name = serializers.CharField(source='room.hotel.name', read_only=True)
     hotel_photo = serializers.ImageField(source='room.hotel.photo', read_only=True)
     city = CitySerializer(source='room.hotel.city', read_only=True)
@@ -21,6 +22,7 @@ class BookingSerializer(serializers.ModelSerializer):
         model = Booking
         fields = (
             'id',
+            'hotel',
             'room',
             'room_name',
             'room_photo',
@@ -42,6 +44,15 @@ class BookingSerializer(serializers.ModelSerializer):
 # ჯავშნების ქალაქით ფილტრის შემოწმება
 class BookingListFilters(serializers.Serializer):
     city = serializers.IntegerField(required=False, min_value=1)
+
+
+# შემოსული მოთხოვნების ფილტრები
+class IncomingBookingListFilters(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=Booking.Status.choices,
+        required=False,
+    )
+    hotel = serializers.IntegerField(required=False, min_value=1)
 
 
 # ახალი ჯავშნისთვის მიღებული მონაცემების შემოწმება

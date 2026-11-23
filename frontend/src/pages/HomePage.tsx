@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import RoomCard from '../components/RoomCard'
 import { getJson } from '../lib/api'
-import type { City, Hotel, Room } from '../types/api'
+import type { City, Room } from '../types/api'
 
 const pageWidth = 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'
 const heroPhoto = '/images/tbilisi-hero.png'
@@ -43,7 +43,6 @@ const textLink =
 
 export default function HomePage() {
   const [cities, setCities] = useState<City[]>([])
-  const [hotels, setHotels] = useState<Hotel[]>([])
   const [rooms, setRooms] = useState<Room[] | null>(null)
   const [roomsError, setRoomsError] = useState(false)
 
@@ -54,10 +53,6 @@ export default function HomePage() {
     getJson<City[]>('/api/cities/', signal)
       .then((data) => { if (!signal.aborted) setCities(data) })
       .catch(() => { /* სასტუმროების სრული სიის ბმული ხელმისაწვდომია. */ })
-
-    getJson<Hotel[]>('/api/hotels/', signal)
-      .then((data) => { if (!signal.aborted) setHotels(data) })
-      .catch(() => { /* ქალაქის ბარათები მთავარ ფოტოს გარეშეც ხელმისაწვდომია. */ })
 
     getJson<Room[]>('/api/rooms/?is_featured=true', signal)
       .then((data) => { if (!signal.aborted) setRooms(data.slice(0, 3)) })
@@ -102,7 +97,7 @@ export default function HomePage() {
         {destinations.length > 0 && (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {destinations.map((city) => {
-              const cover = hotels.find((hotel) => hotel.city.id === city.id && hotel.photo)?.photo
+              const cover = city.cover_photo ?? null
               return (
                 <li key={city.id}>
                   <Link to={`/hotels?${new URLSearchParams({ city: String(city.id) })}`}
@@ -116,6 +111,11 @@ export default function HomePage() {
                     <div className="flex flex-1 items-start justify-between gap-3 p-4 sm:p-5">
                       <div>
                         <h3 className="text-lg font-semibold">{city.name}</h3>
+                        {city.hotels_count !== undefined && city.hotels_count > 0 && (
+                          <p className="mt-0.5 text-xs font-medium text-brand">
+                            {city.hotels_count} სასტუმრო
+                          </p>
+                        )}
                         {cityDescriptions[city.name] && (
                           <p className="mt-1 text-sm leading-relaxed text-stone-600">{cityDescriptions[city.name]}</p>
                         )}

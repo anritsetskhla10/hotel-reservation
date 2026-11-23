@@ -1,8 +1,18 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import type { Room } from '../types/api'
 
 export default function RoomCard({ room }: { room: Room }) {
+  const [searchParams] = useSearchParams()
+  const dateParams = new URLSearchParams()
+  const checkIn = searchParams.get('check_in')
+  const checkOut = searchParams.get('check_out')
+  if (checkIn) dateParams.set('check_in', checkIn)
+  if (checkOut) dateParams.set('check_out', checkOut)
+  const detailPath = dateParams.size > 0
+    ? `/rooms/${room.id}?${dateParams}`
+    : `/rooms/${room.id}`
+
   return (
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-white">
       <div className="aspect-4/3 shrink-0 overflow-hidden bg-soft">
@@ -24,7 +34,7 @@ export default function RoomCard({ room }: { room: Room }) {
           <span className="block wrap-break-word text-sm font-semibold">{room.price_per_night} ₾</span>
           <span className="text-xs text-stone-600">ღამეში</span>
         </p>
-        <Link to={`/rooms/${room.id}`}
+        <Link to={detailPath}
           className="grid h-11 min-w-0 place-items-center rounded-md bg-brand px-1 text-center text-xs font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           დეტალების ნახვა
         </Link>

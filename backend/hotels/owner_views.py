@@ -12,6 +12,13 @@ from rest_framework.views import APIView
 from accounts.permissions import IsSiteUser
 
 from .models import Hotel, Room
+from .validators import schedule_file_delete
+
+HOTEL_MODERATION_FIELDS = ('name', 'city', 'address', 'description', 'photo')
+
+
+def _normalize_field_value(value):
+    return value.replace('\r\n', '\n') if isinstance(value, str) else value
 
 
 # მფლობელის სასტუმროს მონაცემები
@@ -49,16 +56,45 @@ class MyHotelListCreateView(ListCreateAPIView):
         )
 
 
+# საკუთარი სასტუმროს რედაქტირების ველები
+class MyHotelEditSerializer(MyHotelSerializer):
+    class Meta(MyHotelSerializer.Meta):
+        read_only_fields = ('id', 'publication_status')
+
+
 # საკუთარი სასტუმროს რედაქტირება
 class MyHotelEditView(UpdateAPIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
     parser_classes = [MultiPartParser, JSONParser]
-    serializer_class = MyHotelSerializer
+    serializer_class = MyHotelEditSerializer
     http_method_names = ['patch', 'options']
 
     def get_queryset(self):
         return Hotel.objects.select_for_update().filter(owner=self.request.user)
+
+    # შინაარსის ცვლილებაზე მოდერაციაზე დაბრუნება და ძველი ფოტოს გასუფთავება
+    def perform_update(self, serializer):
+        hotel = serializer.instance
+        validated = serializer.validated_data
+        old_photo = hotel.photo if 'photo' in validated else None
+
+        content_changed = 'photo' in validated or any(
+            field in validated
+            and _normalize_field_value(validated[field])
+            != _normalize_field_value(getattr(hotel, field))
+            for field in HOTEL_MODERATION_FIELDS
+            if field != 'photo'
+        )
+
+        save_kwargs = {}
+        if content_changed and hotel.publication_status == Hotel.PublicationStatus.PUBLISHED:
+            save_kwargs['publication_status'] = Hotel.PublicationStatus.PENDING
+
+        updated = serializer.save(**save_kwargs)
+
+        if old_photo and old_photo.name != updated.photo.name:
+            schedule_file_delete(old_photo)
 
     @transaction.atomic
     def patch(self, request, *args, **kwargs):
@@ -191,13 +227,18 @@ class MyRoomEditView(APIView):
         if other_rooms.filter(room_number=room_number).exists():
             raise serializers.ValidationError(duplicate)
 
+        old_photo = room.photo if 'photo' in serializer.validated_data else None
+
         try:
             with transaction.atomic():
-                serializer.save()
+                updated = serializer.save()
         except IntegrityError as error:
             if other_rooms.filter(room_number=room_number).exists():
                 raise serializers.ValidationError(duplicate) from error
             raise
+
+        if old_photo and old_photo.name != updated.photo.name:
+            schedule_file_delete(old_photo)
 
         return Response(serializer.data)
 

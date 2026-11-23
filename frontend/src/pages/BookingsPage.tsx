@@ -55,7 +55,7 @@ export default function BookingsPage() {
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
 
-        if (error instanceof Error && error.message === 'HTTP 403') {
+        if (error instanceof Error && ['HTTP 401', 'HTTP 403'].includes(error.message)) {
           setNeedsLogin(true)
         } else {
           setError('ჯავშნების ჩატვირთვა ვერ მოხერხდა.')
@@ -77,6 +77,16 @@ export default function BookingsPage() {
         `/api/bookings/${bookingId}/cancel/`,
         {},
       )
+
+      if (response.status === 409) {
+        const data: { detail?: string } | null = await response.json().catch(() => null)
+        setCancelError(data?.detail || 'ამ ჯავშნის გაუქმება შეუძლებელია.')
+        const query = cityId ? `?${new URLSearchParams({ city: cityId })}` : ''
+        getJson<Booking[]>(`/api/bookings/${query}`)
+          .then((fresh) => setBookings(fresh))
+          .catch(() => { /* სიის განახლება არასავალდებულოა */ })
+        return
+      }
 
       if (!response.ok) {
         setCancelError('ჯავშნის გაუქმება ვერ მოხერხდა. სცადეთ ხელახლა.')
@@ -152,7 +162,7 @@ export default function BookingsPage() {
       {visibleBookings?.length === 0 && <p className="d-panel text-stone-600">ამ განყოფილებაში ჯავშანი არ არის.</p>}
       {visibleBookings?.map((booking) => (
         <BookingCard key={booking.id} booking={booking}>
-          {(booking.status === 'confirmed' || booking.status === 'pending') && (
+          {(booking.status === 'confirmed' || booking.status === 'pending') && booking.check_in > today && (
             <div className="space-y-2">
               {confirmId === booking.id ? (
                 <>

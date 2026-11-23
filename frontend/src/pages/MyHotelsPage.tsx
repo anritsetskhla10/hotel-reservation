@@ -64,12 +64,20 @@ export default function MyHotelsPage() {
   const addPath = listPath + '&action=new'
 
   function saveHotel(hotel: MyHotel, editing: boolean) {
+    const previous = hotels?.find((item) => item.id === hotel.id)
     setHotels((current) => editing
       ? (current ?? []).map((item) => item.id === hotel.id ? hotel : item)
       : [hotel, ...(current ?? [])])
+    const returnedToPending = editing
+      && previous?.publication_status === 'published'
+      && hotel.publication_status === 'pending'
     setNotice({
       hotelId: hotel.id,
-      message: editing ? 'სასტუმროს ცვლილებები შენახულია.' : 'განაცხადი გაიგზავნა. სასტუმრო განხილვის მოლოდინშია.',
+      message: !editing
+        ? 'განაცხადი გაიგზავნა. სასტუმრო განხილვის მოლოდინშია.'
+        : returnedToPending
+          ? 'სასტუმროს ცვლილებები შენახულია. სასტუმრო დაბრუნდა განხილვის მოლოდინში.'
+          : 'სასტუმროს ცვლილებები შენახულია.',
     })
     if (!editing) setParams({ tab: 'hotels', hotel: String(hotel.id) })
   }
@@ -164,6 +172,7 @@ function HotelForm({ cities, hotel, onSaved }: {
     const data = new FormData(form)
     const photo = data.get('photo')
     if (hotel && photo instanceof File && !photo.name) data.delete('photo')
+    if (hotel) data.set('is_active', String(data.has('is_active')))
     setSubmitting(true)
     setSubmitError('')
 
@@ -204,6 +213,11 @@ function HotelForm({ cities, hotel, onSaved }: {
         className="d-panel space-y-4">
         <h3 className="text-lg font-semibold">{hotel ? 'სასტუმროს რედაქტირება' : 'სასტუმროს დამატება'}</h3>
         {!hotel && <p className="text-sm text-stone-600">სასტუმრო გამოჩნდება საჯარო სიაში ადმინისტრატორის დამტკიცების შემდეგ.</p>}
+        {hotel?.publication_status === 'published' && (
+          <p className="text-sm text-stone-600">
+            მონაცემების ან ფოტოს შეცვლისას სასტუმრო ხელახლა გადავა განხილვის მოლოდინში. დროებით გამორთვა სტატუსს არ ცვლის.
+          </p>
+        )}
         {cities.length === 0 && <p role="status">სიაში ქალაქები ჯერ არ არის.</p>}
         <fieldset disabled={submitting || cities.length === 0} className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm">
@@ -230,6 +244,12 @@ function HotelForm({ cities, hotel, onSaved }: {
             <span>აღწერა</span>
             <textarea name="description" rows={4} defaultValue={hotel?.description} required className={inputClass} />
           </label>
+          {hotel && (
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" name="is_active" defaultChecked={hotel.is_active} />
+              აქტიური სასტუმრო
+            </label>
+          )}
         </fieldset>
         {submitError && <p role="alert" className="text-sm text-red-700">{submitError}</p>}
         <button type="submit" disabled={submitting || cities.length === 0}

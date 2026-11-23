@@ -8,6 +8,7 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from accounts.permissions import IsSiteUser
 
 from .models import Hotel, HotelPhoto, Room, RoomPhoto
+from .validators import MAX_GALLERY_PHOTOS, schedule_file_delete
 
 
 # სასტუმროს ფოტოს მონაცემები
@@ -52,12 +53,20 @@ class MyHotelPhotoListCreateView(ListCreateAPIView):
     def get_queryset(self):
         return get_object_or_404(self.get_parent_queryset()).gallery.all()
 
+    def get_throttles(self):
+        self.throttle_scope = 'photo_upload' if self.request.method == 'POST' else None
+        return super().get_throttles()
+
     # ატვირთვისას დაკავშირებული ჩანაწერის დაბლოკვა
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         self.parent = get_object_or_404(
             self.get_parent_queryset().select_for_update()
         )
+        if self.parent.gallery.count() >= MAX_GALLERY_PHOTOS:
+            raise serializers.ValidationError({
+                'image': f'გალერეაში მაქსიმუმ {MAX_GALLERY_PHOTOS} ფოტოს ატვირთვაა დაშვებული.'
+            })
         return super().create(request, *args, **kwargs)
 
     # ფოტოს შესაბამის ობიექტთან დაკავშირება
@@ -109,6 +118,12 @@ class MyHotelPhotoDetailView(RetrieveUpdateDestroyAPIView):
     @transaction.atomic
     def delete(self, request, *args, **kwargs):
         return super().delete(request, *args, **kwargs)
+
+    # წაშლის შემდეგ ფაილის გასუფთავება დისკიდან
+    def perform_destroy(self, instance):
+        image = instance.image
+        super().perform_destroy(instance)
+        schedule_file_delete(image)
 
 
 # ნომრის ფოტოს ნახვა, რედაქტირება და წაშლა

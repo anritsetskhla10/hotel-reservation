@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { postWithCsrf } from '../lib/api'
+import { useAuth } from '../lib/authContext'
 import { buildAuthPath, getRoomReturnPath } from '../lib/authNavigation'
 
 const inputClass = 'd-control'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const { refreshAuth } = useAuth()
   const [searchParams] = useSearchParams()
   const returnPath = getRoomReturnPath(searchParams.get('next'))
   const registerPath = buildAuthPath('/register', returnPath)
@@ -50,6 +52,7 @@ export default function LoginPage() {
         return
       }
 
+      await refreshAuth()
       navigate(returnPath ?? '/profile', { replace: true })
     } catch {
       setError('სერვერთან დაკავშირება ვერ მოხერხდა.')
