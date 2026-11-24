@@ -37,7 +37,7 @@ class CityListView(ListAPIView):
                 .order_by('name', 'pk')
                 .values('photo')[:1]
             ),
-        )
+        ).order_by('name')
 
 
 # სასტუმროების სია ქალაქის და ტექსტური ძებნის ფილტრით

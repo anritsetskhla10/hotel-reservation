@@ -2,6 +2,8 @@ from datetime import timedelta
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -33,6 +35,10 @@ class RoomAvailabilityView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        parameters=[AvailabilityQuerySerializer],
+        responses=OpenApiTypes.OBJECT,
+    )
     def get(self, request, pk):
         # საჯაროდ ხელმისაწვდომი ნომრის მოძებნა
         room = get_object_or_404(

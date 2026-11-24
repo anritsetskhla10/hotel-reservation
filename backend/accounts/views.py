@@ -7,6 +7,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import JSONParser
@@ -35,6 +36,7 @@ class RegisterView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     parser_classes = [JSONParser]
+    serializer_class = RegisterSerializer
     throttle_scope = 'auth_register'
 
     def post(self, request):
@@ -60,6 +62,7 @@ class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     parser_classes = [JSONParser]
+    serializer_class = LoginSerializer
     throttle_scope = 'auth_login'
 
     def post(self, request):
@@ -90,6 +93,7 @@ class MeView(APIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
     parser_classes = [JSONParser]
+    serializer_class = ProfileUpdateSerializer
 
     def _serialize_user(self, user):
         return {
@@ -127,6 +131,7 @@ class PasswordChangeView(APIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
     parser_classes = [JSONParser]
+    serializer_class = PasswordChangeSerializer
     throttle_scope = 'auth_login'
 
     def post(self, request):
@@ -146,6 +151,7 @@ class LogoutView(APIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
 
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         logout(request)
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -23,7 +23,7 @@ class CityListSerializer(CitySerializer):
     class Meta(CitySerializer.Meta):
         fields = ('id', 'name', 'hotels_count', 'cover_photo')
 
-    def get_cover_photo(self, obj):
+    def get_cover_photo(self, obj) -> str | None:
         photo_name = getattr(obj, 'cover_photo', None)
         if not photo_name:
             return None

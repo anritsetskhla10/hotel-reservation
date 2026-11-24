@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.postgres',
     'rest_framework',
+    'drf_spectacular',
 
     'accounts.apps.AccountsConfig',
     'hotels.apps.HotelsConfig',
@@ -66,6 +67,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -145,6 +147,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -152,6 +155,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # REST Framework
 REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_RENDERER_CLASSES': (
         [
             'rest_framework.renderers.JSONRenderer',
@@ -173,6 +177,13 @@ REST_FRAMEWORK = {
         'booking_create': os.environ.get('THROTTLE_BOOKING_CREATE', '20/hour'),
         'photo_upload': os.environ.get('THROTTLE_PHOTO_UPLOAD', '30/hour'),
     },
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'დარჩი — Hotel Reservation API',
+    'DESCRIPTION': 'სასტუმროებისა და ნომრების ძებნის, დაჯავშნისა და მფლობელის მართვის REST API.',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
 }
 
 # Security settings

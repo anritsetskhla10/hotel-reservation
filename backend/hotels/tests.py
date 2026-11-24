@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -699,3 +700,24 @@ class OwnerManagementAPITests(HotelsTestMixin, TestCase):
             reverse('hotels:my-room-photo-list', args=[self.other_hotel.pk, self.other_room.pk])
         )
         self.assertEqual(other_gallery.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_seed_demo_command_is_idempotent(self):
+        out = io.StringIO()
+        call_command('seed_demo', stdout=out)
+        hotels_after_first = Hotel.objects.count()
+        rooms_after_first = Room.objects.count()
+        bookings_after_first = Booking.objects.count()
+
+        call_command('seed_demo', stdout=out)
+        self.assertEqual(Hotel.objects.count(), hotels_after_first)
+        self.assertEqual(Room.objects.count(), rooms_after_first)
+        self.assertEqual(Booking.objects.count(), bookings_after_first)
+        self.assertTrue(User.objects.filter(username='demo_owner').exists())
+        self.assertTrue(User.objects.filter(username='demo_guest').exists())
+
+    def test_openapi_schema_and_swagger_docs_endpoints(self):
+        schema_resp = self.client.get(reverse('api-schema'))
+        self.assertEqual(schema_resp.status_code, status.HTTP_200_OK)
+
+        docs_resp = self.client.get(reverse('api-docs'))
+        self.assertEqual(docs_resp.status_code, status.HTTP_200_OK)

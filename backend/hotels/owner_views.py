@@ -203,6 +203,7 @@ class MyRoomEditView(APIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
     parser_classes = [MultiPartParser, JSONParser]
+    serializer_class = MyRoomEditSerializer
 
     @transaction.atomic
     def patch(self, request, hotel_id, room_id):
@@ -253,6 +254,7 @@ class MyRoomFeaturedView(APIView):
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsSiteUser]
     parser_classes = [JSONParser]
+    serializer_class = MyRoomFeaturedSerializer
 
     @transaction.atomic
     def patch(self, request, hotel_id, room_id):
