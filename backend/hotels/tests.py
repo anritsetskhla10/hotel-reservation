@@ -705,11 +705,17 @@ class OwnerManagementAPITests(HotelsTestMixin, TestCase):
     def test_seed_demo_command_is_idempotent(self):
         out = io.StringIO()
         call_command('seed_demo', stdout=out)
+        cities_after_first = City.objects.count()
         hotels_after_first = Hotel.objects.count()
         rooms_after_first = Room.objects.count()
         bookings_after_first = Booking.objects.count()
 
+        self.assertGreaterEqual(cities_after_first, 10)
+        self.assertGreaterEqual(hotels_after_first, 16)
+        self.assertGreaterEqual(rooms_after_first, 25)
+
         call_command('seed_demo', stdout=out)
+        self.assertEqual(City.objects.count(), cities_after_first)
         self.assertEqual(Hotel.objects.count(), hotels_after_first)
         self.assertEqual(Room.objects.count(), rooms_after_first)
         self.assertEqual(Booking.objects.count(), bookings_after_first)

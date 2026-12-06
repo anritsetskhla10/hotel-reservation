@@ -25,7 +25,10 @@ def main():
     ensure_btree_gist()
     run_manage('migrate', '--noinput')
 
-    if os.environ.get('SEED_DEMO', '').lower() == 'true':
+    seed_mode = os.environ.get('SEED_DEMO', '').lower()
+    if seed_mode == 'refresh':
+        run_manage('seed_demo', '--refresh-photos')
+    elif seed_mode == 'true':
         run_manage('seed_demo')
 
     port = os.environ.get('PORT', '8000')
