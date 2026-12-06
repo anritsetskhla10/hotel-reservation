@@ -2,6 +2,7 @@ import io
 import tempfile
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -721,3 +722,31 @@ class OwnerManagementAPITests(HotelsTestMixin, TestCase):
 
         docs_resp = self.client.get(reverse('api-docs'))
         self.assertEqual(docs_resp.status_code, status.HTTP_200_OK)
+
+    def test_cloudinary_media_storage_save_url_and_delete(self):
+        from config.storage import CloudinaryMediaStorage
+
+        storage = CloudinaryMediaStorage()
+        image_file = make_test_image('cover.png')
+
+        with patch('cloudinary.uploader.upload') as mock_upload:
+            mock_upload.return_value = {
+                'public_id': 'darchi/hotels/cover_12345678',
+                'format': 'png',
+            }
+            saved_name = storage.save('hotels/cover.png', image_file)
+
+        self.assertEqual(saved_name, 'darchi/hotels/cover_12345678.png')
+        mock_upload.assert_called_once()
+
+        with patch('cloudinary.utils.cloudinary_url') as mock_url:
+            mock_url.return_value = ('https://res.cloudinary.com/demo/image/upload/darchi/hotels/cover_12345678.png', {})
+            self.assertTrue(storage.url(saved_name).startswith('https://res.cloudinary.com/'))
+
+        with patch('cloudinary.uploader.destroy') as mock_destroy:
+            storage.delete(saved_name)
+        mock_destroy.assert_called_once_with(
+            'darchi/hotels/cover_12345678',
+            resource_type='image',
+            invalidate=True,
+        )

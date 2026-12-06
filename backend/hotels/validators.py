@@ -43,7 +43,6 @@ def schedule_file_delete(field_file):
     file_name = field_file.name
 
     def _delete():
-        if storage.exists(file_name):
-            storage.delete(file_name)
+        storage.delete(file_name)
 
     transaction.on_commit(_delete)
