@@ -1,13 +1,25 @@
 # დარჩი · Hotel Reservation
 
+[![CI](https://github.com/anritsetskhla10/hotel-reservation/actions/workflows/ci.yml/badge.svg)](https://github.com/anritsetskhla10/hotel-reservation/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/demo-darchi.onrender.com-215b45)](https://darchi.onrender.com)
+
 „დარჩი“ არის სასტუმროებისა და ნომრების ძებნის, დაჯავშნისა და მფლობელის მხრიდან მართვის ფულსტეკ ვებაპლიკაცია. სტუმარი ეძებს სასტუმროებსა და ნომრებს ქალაქით, თარიღებითა და ფილტრებით, აგზავნის ჯავშნის მოთხოვნას და პასუხს პროფილში ნახულობს. სასტუმროს მფლობელი იმავე ინტერფეისიდან მართავს სასტუმროებს, ნომრებს, გალერეებსა და შემოსულ მოთხოვნებს.
+
+## ცოცხალი დემო
+
+- **საიტი:** [https://darchi.onrender.com](https://darchi.onrender.com)
+- **API დოკუმენტაცია (Swagger UI):** [https://darchi.onrender.com/api/docs/](https://darchi.onrender.com/api/docs/)
+- **დემო სტუმარი:** `demo_guest` / `DemoGuest!2026`
+- **დემო მფლობელი:** `demo_owner` / `DemoOwner!2026`
+
+> უფასო ჰოსტინგის გამო 15 წუთიანი უმოქმედობის შემდეგ სერვისი იძინებს — პირველ გახსნაზე გაღვიძებას ~30 წამი სჭირდება.
 
 ## ტექნოლოგიები
 
 - **ბექენდი** — Python 3.14, Django 6.1, Django REST Framework, PostgreSQL 18 (`btree_gist`), `drf-spectacular` (OpenAPI/Swagger), WhiteNoise, Gunicorn.
 - **ფრონტენდი** — React 19, TypeScript, Vite 8, React Router 8, Tailwind CSS 4, Oxlint.
 - **ავთენტიფიკაცია და უსაფრთხოება** — Django-ს სესიები, HttpOnly/SameSite ქუქიები, CSRF დაცვა, DRF rate limiting (throttling) და სურათების მკაცრი ვალიდაცია.
-- **ინფრასტრუქტურა და CI** — Docker Compose (PostgreSQL + Django + Nginx) და GitHub Actions CI.
+- **ინფრასტრუქტურა და CI** — Docker, Render, Neon PostgreSQL, Cloudinary და GitHub Actions CI.
 
 ## ძირითადი ფუნქციები
 
