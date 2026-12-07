@@ -5,7 +5,14 @@ from rest_framework import serializers
 
 from bookings.services import validate_booking_dates
 
-from .models import City, Hotel, HotelPhoto, Room, RoomPhoto
+from .models import Amenity, City, Hotel, HotelPhoto, Room, RoomPhoto
+
+
+# კეთილმოწყობის მონაცემები
+class AmenitySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Amenity
+        fields = ('id', 'slug', 'name')
 
 
 # ქალაქის მონაცემები
@@ -32,25 +39,51 @@ class CityListSerializer(CitySerializer):
         return request.build_absolute_uri(url) if request is not None else url
 
 
-# სასტუმროს მონაცემები ქალაქის ინფორმაციით
+# სასტუმროს მონაცემები ქალაქის, კეთილმოწყობისა და რეიტინგის ინფორმაციით
 class HotelSerializer(serializers.ModelSerializer):
     city = CitySerializer(read_only=True)
+    amenities = AmenitySerializer(many=True, read_only=True)
+    average_rating = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Hotel
-        fields = ('id', 'name', 'description', 'address', 'photo', 'city')
+        fields = (
+            'id',
+            'name',
+            'description',
+            'address',
+            'photo',
+            'city',
+            'amenities',
+            'average_rating',
+            'reviews_count',
+        )
+
+    def get_average_rating(self, obj) -> float | None:
+        rating = getattr(obj, 'average_rating', None)
+        return round(float(rating), 1) if rating is not None else None
+
+    def get_reviews_count(self, obj) -> int:
+        return int(getattr(obj, 'reviews_count', 0) or 0)
 
 
 # სასტუმროების ფილტრის შემოწმება
 class HotelListFilters(serializers.Serializer):
     city = serializers.IntegerField(required=False, min_value=1)
     search = serializers.CharField(required=False, max_length=100, allow_blank=True)
+    amenities = serializers.CharField(required=False, max_length=300, allow_blank=True)
+    sort = serializers.ChoiceField(
+        choices=('rating_desc', 'name_asc'),
+        required=False,
+    )
 
 
 # ნომრის მონაცემები სასტუმროსა და ქალაქის ინფორმაციით
 class RoomSerializer(serializers.ModelSerializer):
     hotel_name = serializers.CharField(source='hotel.name', read_only=True)
     city = CitySerializer(source='hotel.city', read_only=True)
+    amenities = AmenitySerializer(source='hotel.amenities', many=True, read_only=True)
     room_type_display = serializers.CharField(
         source='get_room_type_display',
         read_only=True,
@@ -63,6 +96,7 @@ class RoomSerializer(serializers.ModelSerializer):
             'hotel',
             'hotel_name',
             'city',
+            'amenities',
             'room_number',
             'name',
             'room_type',
@@ -114,6 +148,7 @@ class RoomListFilters(serializers.Serializer):
     city = serializers.IntegerField(required=False, min_value=1)
     hotel = serializers.IntegerField(required=False, min_value=1)
     search = serializers.CharField(required=False, max_length=100, allow_blank=True)
+    amenities = serializers.CharField(required=False, max_length=300, allow_blank=True)
     guests = serializers.IntegerField(required=False, min_value=1)
     room_type = serializers.ChoiceField(
         choices=Room.RoomType.choices,

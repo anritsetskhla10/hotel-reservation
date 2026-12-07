@@ -6,8 +6,10 @@ export type AuthContextValue = {
   user: AuthUser | null
   loading: boolean
   error: boolean
+  favoriteIds: Set<number>
   refreshAuth: () => Promise<AuthUser | null>
   clearAuth: () => void
+  toggleFavorite: (hotelId: number) => Promise<boolean>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

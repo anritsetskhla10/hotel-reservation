@@ -15,7 +15,7 @@ from hotels.models import Hotel
 from hotels.tests import HotelsTestMixin
 
 from .admin import BookingAdmin
-from .models import Booking
+from .models import Booking, Review
 from .services import (
     BookingConflict,
     cancel_booking,
@@ -521,3 +521,135 @@ class BookingServiceAndAPITests(HotelsTestMixin, TestCase):
             cancel_booking(user=self.guest, booking_id=booking.pk)
         self.assertEqual(len(mail.outbox), 3)
         self.assertEqual(mail.outbox[2].to, [self.owner.email])
+
+    def test_verified_reviews_require_completed_confirmed_booking_and_prevent_duplicates(self):
+        upcoming = create_booking(
+            user=self.guest,
+            room_id=self.room.pk,
+            contact_name='თამარ',
+            contact_phone='+995555333333',
+            check_in=self.check_in,
+            check_out=self.check_out,
+            status=Booking.Status.CONFIRMED,
+        )
+        completed = Booking.objects.create(
+            user=self.guest,
+            room=self.room,
+            contact_name='თამარ',
+            contact_phone='+995555333333',
+            check_in=self.today - timedelta(days=6),
+            check_out=self.today - timedelta(days=3),
+            price_per_night=self.room.price_per_night,
+            total_price=self.room.price_per_night * 3,
+            status=Booking.Status.CONFIRMED,
+        )
+
+        self.client.force_login(self.guest)
+
+        # მომავალ ჯავშანზე შეფასება იბლოკება (409)
+        too_early = self.client.post(
+            reverse('bookings:booking-review', args=[upcoming.pk]),
+            {'rating': 5, 'comment': 'ჯერ არ დაწყებულა'},
+            format='json',
+        )
+        self.assertEqual(too_early.status_code, status.HTTP_409_CONFLICT)
+
+        # დასრულებულ ჯავშანზე შეფასება წარმატებულია
+        created = self.client.post(
+            reverse('bookings:booking-review', args=[completed.pk]),
+            {'rating': 5, 'comment': 'საუკეთესო მომსახურება!'},
+            format='json',
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(created.json()['rating'], 5)
+
+        # დუბლიკატი შეფასება იბლოკება (409)
+        duplicate = self.client.post(
+            reverse('bookings:booking-review', args=[completed.pk]),
+            {'rating': 4, 'comment': 'მეორე'},
+            format='json',
+        )
+        self.assertEqual(duplicate.status_code, status.HTTP_409_CONFLICT)
+
+        # სხვის ჯავშანზე წვდომა აკრძალულია
+        self.client.force_login(self.other_owner)
+        foreign = self.client.post(
+            reverse('bookings:booking-review', args=[completed.pk]),
+            {'rating': 1, 'comment': 'სხვა'},
+            format='json',
+        )
+        self.assertEqual(foreign.status_code, status.HTTP_404_NOT_FOUND)
+
+        # საჯარო სიაში ჩანს შეფასება
+        public_reviews = self.client.get(reverse('hotels:hotel-reviews', args=[self.hotel.pk]))
+        self.assertEqual(public_reviews.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(public_reviews.json()), 1)
+        self.assertEqual(public_reviews.json()[0]['comment'], 'საუკეთესო მომსახურება!')
+
+    def test_owner_analytics_calculates_exact_revenue_without_join_inflation(self):
+        # 2 დასრულებული დადასტურებული ჯავშანი + 2 შეფასება იმავე სასტუმროზე
+        b1 = Booking.objects.create(
+            user=self.guest,
+            room=self.room,
+            contact_name='თამარ',
+            contact_phone='+995555333333',
+            check_in=self.today - timedelta(days=10),
+            check_out=self.today - timedelta(days=8),
+            price_per_night=Decimal('120.00'),
+            total_price=Decimal('240.00'),
+            status=Booking.Status.CONFIRMED,
+        )
+        b2 = Booking.objects.create(
+            user=self.other_owner,
+            room=self.room,
+            contact_name='ლევან',
+            contact_phone='+995555222222',
+            check_in=self.today + timedelta(days=2),
+            check_out=self.today + timedelta(days=5),
+            price_per_night=Decimal('120.00'),
+            total_price=Decimal('360.00'),
+            status=Booking.Status.CONFIRMED,
+        )
+        Review.objects.create(booking=b1, user=self.guest, hotel=self.hotel, rating=5)
+        Review.objects.create(booking=b2, user=self.other_owner, hotel=self.hotel, rating=3)
+
+        # 1 უარყოფილი და 1 მოლოდინში მყოფი ჯავშანი
+        Booking.objects.create(
+            user=self.guest,
+            room=self.room,
+            contact_name='თამარ',
+            contact_phone='+995555333333',
+            check_in=self.today + timedelta(days=10),
+            check_out=self.today + timedelta(days=12),
+            price_per_night=Decimal('120.00'),
+            total_price=Decimal('240.00'),
+            status=Booking.Status.PENDING,
+        )
+        Booking.objects.create(
+            user=self.guest,
+            room=self.room,
+            contact_name='თამარ',
+            contact_phone='+995555333333',
+            check_in=self.today + timedelta(days=14),
+            check_out=self.today + timedelta(days=16),
+            price_per_night=Decimal('120.00'),
+            total_price=Decimal('240.00'),
+            status=Booking.Status.REJECTED,
+        )
+
+        self.client.force_login(self.owner)
+        resp = self.client.get(reverse('bookings:booking-analytics'))
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        data = resp.json()
+
+        self.assertEqual(data['total_bookings'], 4)
+        self.assertEqual(data['confirmed_count'], 2)
+        self.assertEqual(data['pending_count'], 1)
+        self.assertEqual(data['rejected_count'], 1)
+        self.assertEqual(data['total_revenue'], '600.00')
+        self.assertEqual(data['upcoming_revenue'], '360.00')
+        self.assertEqual(data['approval_rate'], 66.7)
+        self.assertEqual(data['average_rating'], 4.0)
+        self.assertEqual(data['reviews_count'], 2)
+        self.assertEqual(data['top_hotels'][0]['revenue'], '600.00')
+        self.assertEqual(data['top_hotels'][0]['average_rating'], 4.0)

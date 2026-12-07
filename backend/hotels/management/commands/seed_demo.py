@@ -7,8 +7,8 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from bookings.models import Booking
-from hotels.models import City, Hotel, HotelPhoto, Room, RoomPhoto
+from bookings.models import Booking, Review
+from hotels.models import Amenity, City, FavoriteHotel, Hotel, HotelPhoto, Room, RoomPhoto
 from hotels.validators import schedule_file_delete
 
 User = get_user_model()
@@ -53,6 +53,21 @@ class Command(BaseCommand):
             'გუდაური',
         )
         cities = {name: City.objects.get_or_create(name=name)[0] for name in city_names}
+
+        amenity_specs = (
+            ('wifi', 'Wi-Fi'),
+            ('parking', 'უფასო პარკინგი'),
+            ('breakfast', 'საუზმე'),
+            ('ac', 'კონდიციონერი'),
+            ('balcony', 'აივანი'),
+            ('pool', 'აუზი'),
+            ('pets', 'შინაური ცხოველები'),
+            ('scenic-view', 'პანორამული ხედი'),
+        )
+        amenities = {
+            slug: Amenity.objects.get_or_create(slug=slug, defaults={'name': name})[0]
+            for slug, name in amenity_specs
+        }
 
         owner, owner_created = User.objects.get_or_create(
             username='demo_owner',
@@ -607,8 +622,28 @@ class Command(BaseCommand):
             },
         ]
 
+        hotel_amenities_map = {
+            'აივნის ეზო': ['wifi', 'breakfast', 'ac', 'balcony'],
+            'სოლოლაკის სახლი': ['wifi', 'ac', 'balcony', 'scenic-view'],
+            'ზღვის ბულვარი': ['wifi', 'parking', 'breakfast', 'ac', 'pool', 'scenic-view'],
+            'მწვანე კონცხის ვილა': ['wifi', 'parking', 'balcony', 'pool', 'scenic-view'],
+            'რიონის სახლი': ['wifi', 'parking', 'breakfast', 'pets'],
+            'ბაგრატის ეზო': ['wifi', 'parking', 'ac'],
+            'სტეფანწმინდის ქოხი': ['wifi', 'parking', 'breakfast', 'balcony', 'scenic-view'],
+            'მყინვარის ხედი': ['wifi', 'parking', 'scenic-view'],
+            'ალაზნის ტერასა': ['wifi', 'parking', 'breakfast', 'balcony', 'scenic-view'],
+            'სიღნაღის მარანი': ['wifi', 'breakfast', 'pets'],
+            'ერეკლეს უბანი': ['wifi', 'parking', 'breakfast', 'ac'],
+            'ფიჭვნარის პარკი': ['wifi', 'parking', 'breakfast', 'pets', 'scenic-view'],
+            'კოხტა შალე': ['wifi', 'parking', 'balcony', 'pets', 'scenic-view'],
+            'სვანური კოშკი': ['wifi', 'parking', 'breakfast', 'scenic-view'],
+            'ალპური თავშესაფარი': ['wifi', 'parking', 'breakfast', 'balcony', 'scenic-view'],
+            'ლიკანის სახლი': ['wifi', 'parking', 'pets'],
+        }
+
         owner_published_rooms = []
         owner2_published_rooms = []
+        seeded_hotels_by_name = {}
 
         for idx, spec in enumerate(hotel_specs, start=1):
             hotel = Hotel.objects.filter(owner=spec['owner'], name=spec['name']).first()
@@ -628,6 +663,12 @@ class Command(BaseCommand):
                 hotel.photo = _load_asset(spec['photo'], f'h{idx}')
                 hotel.save(update_fields=['photo'])
                 schedule_file_delete(old_photo)
+
+            if not hotel.amenities.exists():
+                slugs = hotel_amenities_map.get(hotel.name, ['wifi'])
+                hotel.amenities.set([amenities[slug] for slug in slugs])
+
+            seeded_hotels_by_name[hotel.name] = hotel
 
             for g_idx, (caption, g_asset) in enumerate(spec['gallery'], start=1):
                 existing_photo = hotel.gallery.filter(caption=caption).first()
@@ -720,6 +761,79 @@ class Command(BaseCommand):
                     status=booking_status,
                     cancelled_at=cancelled_at,
                 )
+
+        # დასრულებული ჯავშნები და ვერიფიცირებული შეფასებები (ანალიტიკისა და რეიტინგისთვის)
+        completed_specs = [
+            (
+                owner_published_rooms[0],
+                guest,
+                42,
+                39,
+                5,
+                'ულამაზესი შიდა ეზო და ძალიან თბილი მასპინძლობა. ნომერი იყო იდეალურად სუფთა და მყუდრო.',
+            ),
+            (
+                owner_published_rooms[3],
+                guest,
+                28,
+                25,
+                5,
+                'ზღვის ხედი საოცარი იყო, ლოკაცია ბულვართან ძალიან მოსახერხებელია. აუცილებლად დავბრუნდები!',
+            ),
+            (
+                owner2_published_rooms[2],
+                guest,
+                19,
+                16,
+                4,
+                'მშვიდი გარემო და გემრიელი საუზმე, ძალიან კარგი შთაბეჭდილება დაგვრჩა.',
+            ),
+            (
+                owner_published_rooms[1],
+                guest,
+                11,
+                9,
+                None,
+                '',
+            ),
+        ]
+
+        for room, booker, days_ago_in, days_ago_out, rating, comment in completed_specs:
+            past_in = today - timedelta(days=days_ago_in)
+            past_out = today - timedelta(days=days_ago_out)
+            booking = Booking.objects.filter(
+                user=booker,
+                room=room,
+                check_in=past_in,
+                check_out=past_out,
+            ).first()
+            if booking is None:
+                nights = days_ago_in - days_ago_out
+                booking = Booking.objects.create(
+                    user=booker,
+                    room=room,
+                    contact_name='ნინო კაპანაძე',
+                    contact_phone=booker.phone,
+                    check_in=past_in,
+                    check_out=past_out,
+                    price_per_night=room.price_per_night,
+                    total_price=room.price_per_night * nights,
+                    status=Booking.Status.CONFIRMED,
+                )
+            if rating is not None and not Review.objects.filter(booking=booking).exists():
+                Review.objects.create(
+                    booking=booking,
+                    user=booker,
+                    hotel=room.hotel,
+                    rating=rating,
+                    comment=comment,
+                )
+
+        # დემო სტუმრის რჩეული სასტუმროები
+        for fav_name in ('აივნის ეზო', 'ზღვის ბულვარი', 'სტეფანწმინდის ქოხი'):
+            fav_hotel = seeded_hotels_by_name.get(fav_name)
+            if fav_hotel is not None:
+                FavoriteHotel.objects.get_or_create(user=guest, hotel=fav_hotel)
 
         self.stdout.write(
             self.style.SUCCESS(

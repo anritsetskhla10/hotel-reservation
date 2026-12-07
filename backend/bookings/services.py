@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from hotels.models import Hotel, Room
 
-from .models import Booking
+from .models import Booking, Review
 from .notifications import (
     notify_guest_booking_decision,
     notify_owner_booking_cancelled,
@@ -221,3 +221,42 @@ def decide_booking(*, owner, booking_id, confirm):
     notify_guest_booking_decision(booking)
 
     return booking
+
+
+# დასრულებულ ჯავშანზე ვერიფიცირებული შეფასების შექმნა
+@transaction.atomic
+def create_review(*, user, booking_id, rating, comment=''):
+    if not user.is_authenticated or not user.is_active or user.is_staff:
+        raise PermissionDenied('შეფასების დატოვების უფლება არ გაქვთ.')
+
+    try:
+        booking = (
+            Booking.objects.select_for_update(of=('self',))
+            .select_related('room__hotel')
+            .get(pk=booking_id)
+        )
+    except Booking.DoesNotExist:
+        raise ValidationError({'booking': 'ჯავშანი ვერ მოიძებნა.'})
+
+    if booking.user_id != user.pk:
+        raise PermissionDenied('ამ ჯავშანზე შეფასების დატოვების უფლება არ გაქვთ.')
+
+    if booking.status != Booking.Status.CONFIRMED or booking.check_out > timezone.localdate():
+        raise BookingConflict(
+            'შეფასების დატოვება შესაძლებელია მხოლოდ დასრულებულ დადასტურებულ ჯავშანზე.'
+        )
+
+    if Review.objects.filter(booking=booking).exists():
+        raise BookingConflict('ამ ჯავშანზე შეფასება უკვე დატოვებულია.')
+
+    review = Review(
+        booking=booking,
+        user=user,
+        hotel=booking.room.hotel,
+        rating=rating,
+        comment=(comment or '').strip(),
+    )
+    review.full_clean()
+    review.save()
+
+    return review

@@ -17,10 +17,10 @@ from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from bookings.models import Booking
+from bookings.models import Booking, Review
 
 from .forms import RoomAdminForm
-from .models import City, Hotel, HotelPhoto, Room, RoomPhoto
+from .models import Amenity, City, FavoriteHotel, Hotel, HotelPhoto, Room, RoomPhoto
 from .validators import MAX_GALLERY_PHOTOS, MAX_IMAGE_SIZE_BYTES, validate_uploaded_image
 
 User = get_user_model()
@@ -756,3 +756,91 @@ class OwnerManagementAPITests(HotelsTestMixin, TestCase):
             resource_type='image',
             invalidate=True,
         )
+
+    def test_amenities_filtering_and_owner_amenity_updates(self):
+        wifi = Amenity.objects.create(slug='wifi', name='Wi-Fi')
+        pool = Amenity.objects.create(slug='pool', name='აუზი')
+        self.hotel.amenities.set([wifi, pool])
+        self.other_hotel.amenities.set([wifi])
+
+        amenity_list = self.client.get(reverse('hotels:amenity-list'))
+        self.assertEqual(amenity_list.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(amenity_list.json()), 2)
+
+        # მულტი-ფილტრაცია: მხოლოდ ორივე კეთილმოწყობის მქონე სასტუმრო და ნომერი
+        filtered_hotels = self.client.get(reverse('hotels:hotel-list'), {'amenities': 'wifi,pool'})
+        self.assertEqual([h['id'] for h in filtered_hotels.json()], [self.hotel.pk])
+
+        filtered_rooms = self.client.get(reverse('hotels:room-list'), {'amenities': 'wifi,pool'})
+        self.assertEqual([r['id'] for r in filtered_rooms.json()], [self.room.pk])
+
+        # მფლობელის მიერ კეთილმოწყობის განახლება სტატუსს არ აბრუნებს pending-ზე
+        self.client.force_login(self.owner)
+        updated = self.client.patch(
+            reverse('hotels:my-hotel-edit', args=[self.hotel.pk]),
+            {'amenities': [wifi.pk]},
+            format='json',
+        )
+        self.assertEqual(updated.status_code, status.HTTP_200_OK)
+        self.hotel.refresh_from_db()
+        self.assertEqual(list(self.hotel.amenities.values_list('pk', flat=True)), [wifi.pk])
+        self.assertEqual(self.hotel.publication_status, Hotel.PublicationStatus.PUBLISHED)
+
+    def test_favorites_toggle_and_list_and_rating_sort(self):
+        pending = self.create_hotel(
+            owner=self.owner,
+            name='არაგამოქვეყნებული',
+            publication_status=Hotel.PublicationStatus.PENDING,
+        )
+
+        # ანონიმურ სტუმარს წვდომა არ აქვს
+        self.assertEqual(
+            self.client.get(reverse('hotels:favorite-list')).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.client.force_login(self.guest)
+        toggle_url = reverse('hotels:favorite-toggle', args=[self.hotel.pk])
+
+        added = self.client.post(toggle_url)
+        self.assertEqual(added.status_code, status.HTTP_201_CREATED)
+        added_again = self.client.post(toggle_url)
+        self.assertEqual(added_again.status_code, status.HTTP_200_OK)
+
+        # არაგამოქვეყნებული სასტუმრო რჩეულებში არ ემატება
+        self.assertEqual(
+            self.client.post(reverse('hotels:favorite-toggle', args=[pending.pk])).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        fav_list = self.client.get(reverse('hotels:favorite-list'))
+        self.assertEqual([h['id'] for h in fav_list.json()], [self.hotel.pk])
+
+        removed = self.client.delete(toggle_url)
+        self.assertEqual(removed.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(FavoriteHotel.objects.filter(user=self.guest, hotel=self.hotel).exists())
+
+        # რეიტინგით დალაგება (რეიტინგიანი სასტუმრო პირველზე)
+        today = timezone.localdate()
+        completed = Booking.objects.create(
+            user=self.guest,
+            room=self.other_room,
+            contact_name='თამარ',
+            contact_phone='+995555333333',
+            check_in=today - timedelta(days=5),
+            check_out=today - timedelta(days=3),
+            price_per_night=self.other_room.price_per_night,
+            total_price=self.other_room.price_per_night * 2,
+            status=Booking.Status.CONFIRMED,
+        )
+        Review.objects.create(
+            booking=completed,
+            user=self.guest,
+            hotel=self.other_hotel,
+            rating=5,
+            comment='შესანიშნავია',
+        )
+        sorted_hotels = self.client.get(reverse('hotels:hotel-list'), {'sort': 'rating_desc'})
+        self.assertEqual(sorted_hotels.json()[0]['id'], self.other_hotel.pk)
+        self.assertEqual(sorted_hotels.json()[0]['average_rating'], 5.0)
+        self.assertEqual(sorted_hotels.json()[0]['reviews_count'], 1)

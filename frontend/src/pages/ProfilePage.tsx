@@ -7,14 +7,18 @@ import BookingCard from '../components/BookingCard'
 import { todayInTbilisi } from '../lib/bookingDates'
 import type { AuthUser, Booking } from '../types/api'
 import BookingsPage from './BookingsPage'
+import FavoritesPage from './FavoritesPage'
 import MyHotelsPage from './MyHotelsPage'
 import IncomingBookingsPage from './IncomingBookingsPage'
+import OwnerAnalyticsPage from './OwnerAnalyticsPage'
 
 const sections = [
   ['', 'მიმოხილვა'],
   ['bookings', 'ჩემი ჯავშნები'],
+  ['favorites', 'რჩეულები'],
   ['hotels', 'ჩემი სასტუმროები'],
   ['incoming', 'შემოსული მოთხოვნები'],
+  ['analytics', 'ანალიტიკა'],
   ['account', 'პირადი ინფორმაცია'],
 ] as const
 
@@ -93,8 +97,10 @@ export default function ProfilePage() {
       </aside>
       <div className="min-w-0 space-y-5">
         {tab === 'bookings' ? <BookingsPage />
+          : tab === 'favorites' ? <FavoritesPage />
           : tab === 'hotels' ? <MyHotelsPage />
           : tab === 'incoming' ? <IncomingBookingsPage />
+          : tab === 'analytics' ? <OwnerAnalyticsPage />
           : tab === 'account' ? (
             <AccountSettings
               key={`${profile.id}:${profile.email}:${profile.phone}`}

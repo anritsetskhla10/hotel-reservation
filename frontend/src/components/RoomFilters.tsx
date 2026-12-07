@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 
 import { getJson } from '../lib/api'
 import { todayInTbilisi } from '../lib/bookingDates'
-import type { City, RoomType } from '../types/api'
+import type { Amenity, City, RoomType } from '../types/api'
 
 const inputClass = 'd-control'
 
@@ -29,18 +29,29 @@ export default function RoomFilters() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [error, setError] = useState('')
   const [cities, setCities] = useState<City[]>([])
+  const [amenities, setAmenities] = useState<Amenity[]>([])
   const [selectedCity, setSelectedCity] = useState(searchParams.get('city') ?? '')
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>(() => {
+    const raw = searchParams.get('amenities') ?? ''
+    return raw ? raw.split(',').filter(Boolean) : []
+  })
   const hotelId = searchParams.get('hotel')
   const today = todayInTbilisi()
 
   useEffect(() => {
-    if (hotelId) return
     const controller = new AbortController()
-    getJson<City[]>('/api/cities/', controller.signal)
+    if (!hotelId) {
+      getJson<City[]>('/api/cities/', controller.signal)
+        .then((data) => {
+          if (!controller.signal.aborted) setCities(data)
+        })
+        .catch(() => { /* ქალაქების სია დროებით მიუწვდომელია. */ })
+    }
+    getJson<Amenity[]>('/api/amenities/', controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setCities(data)
+        if (!controller.signal.aborted) setAmenities(data)
       })
-      .catch(() => { /* ქალაქების სია დროებით მიუწვდომელია. */ })
+      .catch(() => { /* კეთილმოწყობის ფილტრი არასავალდებულოა. */ })
     return () => controller.abort()
   }, [hotelId])
 
@@ -54,10 +65,14 @@ export default function RoomFilters() {
         if (hotelId) next.set('hotel', hotelId)
 
         new FormData(event.currentTarget).forEach((value, name) => {
+          if (name === 'amenity') return
           if (typeof value === 'string' && value.trim()) {
             next.set(name, value.trim())
           }
         })
+        if (selectedAmenities.length > 0) {
+          next.set('amenities', selectedAmenities.join(','))
+        }
 
         const checkIn = next.get('check_in')
         const checkOut = next.get('check_out')
@@ -87,6 +102,7 @@ export default function RoomFilters() {
       onReset={() => {
         setError('')
         setSelectedCity('')
+        setSelectedAmenities([])
         setSearchParams(hotelId ? { hotel: hotelId } : {})
       }}
     >
@@ -161,6 +177,32 @@ export default function RoomFilters() {
             <option value="false">მხოლოდ დანარჩენი</option>
           </select>
         </label>
+
+        {amenities.length > 0 && (
+          <fieldset className="space-y-2 sm:col-span-2 lg:col-span-1">
+            <legend className="text-sm font-medium">კეთილმოწყობა</legend>
+            <div className="space-y-1.5">
+              {amenities.map((amenity) => (
+                <label key={amenity.id} className="flex items-center gap-2 text-sm text-stone-700">
+                  <input
+                    type="checkbox"
+                    name="amenity"
+                    checked={selectedAmenities.includes(amenity.slug)}
+                    onChange={() => {
+                      setSelectedAmenities((current) =>
+                        current.includes(amenity.slug)
+                          ? current.filter((item) => item !== amenity.slug)
+                          : [...current, amenity.slug],
+                      )
+                    }}
+                    className="size-4 accent-brand"
+                  />
+                  {amenity.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
       </div>
 
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

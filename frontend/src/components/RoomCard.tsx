@@ -28,6 +28,15 @@ export default function RoomCard({ room }: { room: Room }) {
         <p className="text-sm text-stone-600">
           {room.room_type_display} · {room.capacity} სტუმარი
         </p>
+        {room.amenities.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="კეთილმოწყობა">
+            {room.amenities.slice(0, 3).map((amenity) => (
+              <li key={amenity.id} className="rounded-md bg-soft px-2 py-0.5 text-xs text-stone-700">
+                {amenity.name}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="mt-auto grid shrink-0 grid-cols-2 items-center gap-2 border-t border-surface-border bg-canvas p-3 sm:px-4">
         <p className="min-w-0 leading-tight tabular-nums">

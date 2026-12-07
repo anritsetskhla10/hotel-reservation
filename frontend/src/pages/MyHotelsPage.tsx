@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { getJson, postWithCsrf, sendWithCsrf } from '../lib/api'
-import type { City } from '../types/api'
+import type { Amenity, City } from '../types/api'
 import MyHotelRooms from './MyHotelRooms'
 import OwnerGallery from '../components/OwnerGallery'
 
@@ -14,6 +14,7 @@ type MyHotel = {
   address: string
   description: string
   photo: string | null
+  amenities: number[]
   is_active: boolean
   publication_status: 'pending' | 'published'
   publication_status_display: string
@@ -36,6 +37,7 @@ export default function MyHotelsPage() {
   const view = params.get('manage') ?? 'info'
   const [hotels, setHotels] = useState<MyHotel[] | null>(null)
   const [cities, setCities] = useState<City[]>([])
+  const [amenities, setAmenities] = useState<Amenity[]>([])
   const [loadError, setLoadError] = useState('')
   const [notice, setNotice] = useState<{ hotelId: number; message: string } | null>(null)
 
@@ -46,11 +48,13 @@ export default function MyHotelsPage() {
     Promise.all([
       getJson<MyHotel[]>(endpoint, signal),
       getJson<City[]>('/api/cities/', signal),
+      getJson<Amenity[]>('/api/amenities/', signal).catch(() => [] as Amenity[]),
     ])
-      .then(([hotelList, cityList]) => {
+      .then(([hotelList, cityList, amenityList]) => {
         if (signal.aborted) return
         setHotels(hotelList)
         setCities(cityList)
+        setAmenities(amenityList)
       })
       .catch(() => {
         if (!signal.aborted) setLoadError('სასტუმროებისა და ქალაქების ჩატვირთვა ვერ მოხერხდა.')
@@ -90,7 +94,7 @@ export default function MyHotelsPage() {
       <section className="space-y-4">
         <Link to={listPath} className="text-sm font-semibold text-brand underline">← ჩემი სასტუმროები</Link>
         <h1 className="d-title">სასტუმროს დამატება</h1>
-        <HotelForm cities={cities} onSaved={(hotel) => saveHotel(hotel, false)} />
+        <HotelForm cities={cities} amenities={amenities} onSaved={(hotel) => saveHotel(hotel, false)} />
       </section>
     )
   }
@@ -117,7 +121,7 @@ export default function MyHotelsPage() {
         {notice?.hotelId === selectedHotel.id && <p role="status" className="d-notice">{notice.message}</p>}
         {view === 'rooms' ? <MyHotelRooms key={selectedHotel.id} hotelId={selectedHotel.id} />
           : view === 'photos' ? <OwnerGallery key={selectedHotel.id} endpoint={`${endpoint}${selectedHotel.id}/photos/`} />
-          : <HotelForm key={selectedHotel.id} cities={cities} hotel={selectedHotel} onSaved={(hotel) => saveHotel(hotel, true)} />}
+          : <HotelForm key={selectedHotel.id} cities={cities} amenities={amenities} hotel={selectedHotel} onSaved={(hotel) => saveHotel(hotel, true)} />}
       </section>
     )
   }
@@ -156,8 +160,9 @@ function HotelState({ hotel }: { hotel: MyHotel }) {
   )
 }
 
-function HotelForm({ cities, hotel, onSaved }: {
+function HotelForm({ cities, amenities, hotel, onSaved }: {
   cities: City[]
+  amenities: Amenity[]
   hotel?: MyHotel
   onSaved: (hotel: MyHotel) => void
 }) {
@@ -171,14 +176,25 @@ function HotelForm({ cities, hotel, onSaved }: {
     const form = event.currentTarget
     const data = new FormData(form)
     const photo = data.get('photo')
-    if (hotel && photo instanceof File && !photo.name) data.delete('photo')
+    const hasNewPhoto = photo instanceof File && Boolean(photo.name)
+    if (hotel && !hasNewPhoto) data.delete('photo')
     if (hotel) data.set('is_active', String(data.has('is_active')))
+    const selectedAmenityIds = data.getAll('amenities').map((value) => Number(value)).filter(Number.isInteger)
     setSubmitting(true)
     setSubmitError('')
 
     try {
       const response = hotel
-        ? await sendWithCsrf(`${endpoint}${hotel.id}/`, 'PATCH', data)
+        ? hasNewPhoto
+          ? await sendWithCsrf(`${endpoint}${hotel.id}/`, 'PATCH', data)
+          : await sendWithCsrf(`${endpoint}${hotel.id}/`, 'PATCH', {
+            name: String(data.get('name') ?? ''),
+            city: Number(data.get('city')),
+            address: String(data.get('address') ?? ''),
+            description: String(data.get('description') ?? ''),
+            is_active: data.get('is_active') === 'true',
+            amenities: selectedAmenityIds,
+          })
         : await postWithCsrf(endpoint, data)
 
       if (response.status === 400) {
@@ -244,6 +260,25 @@ function HotelForm({ cities, hotel, onSaved }: {
             <span>აღწერა</span>
             <textarea name="description" rows={4} defaultValue={hotel?.description} required className={inputClass} />
           </label>
+          {amenities.length > 0 && (
+            <fieldset className="space-y-2 sm:col-span-2">
+              <legend className="text-sm font-medium">კეთილმოწყობა</legend>
+              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+                {amenities.map((amenity) => (
+                  <label key={amenity.id} className="flex items-center gap-2 text-sm text-stone-700">
+                    <input
+                      type="checkbox"
+                      name="amenities"
+                      value={amenity.id}
+                      defaultChecked={hotel?.amenities.includes(amenity.id)}
+                      className="size-4 accent-brand"
+                    />
+                    {amenity.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {hotel && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input type="checkbox" name="is_active" defaultChecked={hotel.is_active} />

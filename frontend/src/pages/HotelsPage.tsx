@@ -5,16 +5,20 @@ import FilterSidebar from '../components/FilterSidebar'
 import HotelCard from '../components/HotelCard'
 import Pagination from '../components/Pagination'
 import { getJson } from '../lib/api'
-import type { City, Hotel, PaginatedResponse } from '../types/api'
+import type { Amenity, City, Hotel, PaginatedResponse } from '../types/api'
 
 function HotelResults({
   cityId,
   search,
+  amenitiesParam,
+  sort,
   page,
   onPageChange,
 }: {
   cityId: string
   search: string
+  amenitiesParam: string
+  sort: string
   page: number
   onPageChange: (nextPage: number) => void
 }) {
@@ -26,6 +30,8 @@ function HotelResults({
     const params = new URLSearchParams({ page: String(page) })
     if (cityId) params.set('city', cityId)
     if (search) params.set('search', search)
+    if (amenitiesParam) params.set('amenities', amenitiesParam)
+    if (sort) params.set('sort', sort)
 
     getJson<PaginatedResponse<Hotel>>(`/api/hotels/?${params}`, controller.signal)
       .then((result) => {
@@ -38,7 +44,7 @@ function HotelResults({
       })
 
     return () => controller.abort()
-  }, [cityId, search, page])
+  }, [cityId, search, amenitiesParam, sort, page])
 
   if (error) return <p role="alert">{error}</p>
   if (data === null) return <p role="status">სასტუმროები იტვირთება…</p>
@@ -59,10 +65,14 @@ export default function HotelsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const cityId = searchParams.get('city') ?? ''
   const search = searchParams.get('search') ?? ''
+  const sort = searchParams.get('sort') ?? ''
+  const amenitiesParam = searchParams.get('amenities') ?? ''
+  const selectedAmenities = amenitiesParam ? amenitiesParam.split(',').filter(Boolean) : []
   const parsedPage = Number(searchParams.get('page') ?? '1')
   const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1
 
   const [cities, setCities] = useState<City[]>([])
+  const [amenities, setAmenities] = useState<Amenity[]>([])
   const [cityError, setCityError] = useState('')
 
   useEffect(() => {
@@ -78,23 +88,46 @@ export default function HotelsPage() {
         }
       })
 
+    getJson<Amenity[]>('/api/amenities/', controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setAmenities(data)
+      })
+      .catch(() => { /* კეთილმოწყობის ფილტრი არასავალდებულოა */ })
+
     return () => controller.abort()
   }, [])
 
-  function updateFilters(nextCity: string, nextSearch: string, nextPage = 1) {
+  function updateFilters(
+    nextCity: string,
+    nextSearch: string,
+    nextAmenities: string[],
+    nextSort: string,
+    nextPage = 1,
+  ) {
     const next = new URLSearchParams()
     if (nextCity) next.set('city', nextCity)
     if (nextSearch.trim()) next.set('search', nextSearch.trim())
+    if (nextAmenities.length > 0) next.set('amenities', nextAmenities.join(','))
+    if (nextSort) next.set('sort', nextSort)
     if (nextPage > 1) next.set('page', String(nextPage))
     setSearchParams(next)
+  }
+
+  function toggleAmenity(slug: string) {
+    const nextList = selectedAmenities.includes(slug)
+      ? selectedAmenities.filter((item) => item !== slug)
+      : [...selectedAmenities, slug]
+    updateFilters(cityId, search, nextList, sort, 1)
   }
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const nextSearch = String(formData.get('search') ?? '')
-    updateFilters(cityId, nextSearch, 1)
+    updateFilters(cityId, nextSearch, selectedAmenities, sort, 1)
   }
+
+  const hasFilters = Boolean(cityId || search || sort || selectedAmenities.length > 0)
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -118,7 +151,7 @@ export default function HotelsPage() {
               <select
                 className="d-control font-normal"
                 value={cityId}
-                onChange={(event) => updateFilters(event.target.value, search, 1)}
+                onChange={(event) => updateFilters(event.target.value, search, selectedAmenities, sort, 1)}
               >
                 <option value="">ყველა ქალაქი</option>
                 {cities.map((city) => (
@@ -126,12 +159,41 @@ export default function HotelsPage() {
                 ))}
               </select>
             </label>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              დალაგება
+              <select
+                className="d-control font-normal"
+                value={sort}
+                onChange={(event) => updateFilters(cityId, search, selectedAmenities, event.target.value, 1)}
+              >
+                <option value="">ანბანის მიხედვით</option>
+                <option value="rating_desc">ჯერ მაღალი რეიტინგი</option>
+              </select>
+            </label>
+            {amenities.length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">კეთილმოწყობა</legend>
+                <div className="space-y-1.5">
+                  {amenities.map((amenity) => (
+                    <label key={amenity.id} className="flex items-center gap-2 text-sm text-stone-700">
+                      <input
+                        type="checkbox"
+                        checked={selectedAmenities.includes(amenity.slug)}
+                        onChange={() => toggleAmenity(amenity.slug)}
+                        className="size-4 accent-brand"
+                      />
+                      {amenity.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <div className="grid gap-2">
               <button type="submit" className="d-button w-full">ძებნა</button>
               <button
                 type="button"
                 className="d-button d-secondary w-full"
-                disabled={!cityId && !search}
+                disabled={!hasFilters}
                 onClick={() => setSearchParams({})}
               >
                 <span aria-hidden="true">↺</span> გასუფთავება
@@ -142,11 +204,13 @@ export default function HotelsPage() {
         </FilterSidebar>
         <section className="min-w-0" aria-label="სასტუმროების შედეგები">
           <HotelResults
-            key={`${cityId}:${search}:${page}`}
+            key={`${cityId}:${search}:${amenitiesParam}:${sort}:${page}`}
             cityId={cityId}
             search={search}
+            amenitiesParam={amenitiesParam}
+            sort={sort}
             page={page}
-            onPageChange={(nextPage) => updateFilters(cityId, search, nextPage)}
+            onPageChange={(nextPage) => updateFilters(cityId, search, selectedAmenities, sort, nextPage)}
           />
         </section>
       </div>

@@ -4,7 +4,7 @@ from django.db import transaction
 from django.template.response import TemplateResponse
 
 from .forms import BookingCreateForm
-from .models import Booking
+from .models import Booking, Review
 from .services import (
     BookingConflict, OwnHotelBookingDenied, cancel_booking, create_booking,
 )
@@ -105,3 +105,13 @@ class BookingAdmin(admin.ModelAdmin):
     # ჯავშნის წაშლის შეზღუდვა
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+# შეფასებების ადმინისტრირება
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ('id', 'hotel', 'user', 'rating', 'created_at')
+    list_filter = ('rating', 'hotel__city')
+    search_fields = ('hotel__name', 'user__username', 'comment')
+    list_select_related = ('hotel', 'user', 'booking')
+    readonly_fields = ('booking', 'user', 'hotel', 'rating', 'created_at')

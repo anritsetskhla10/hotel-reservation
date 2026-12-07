@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import BookingCard from '../components/BookingCard'
 import { todayInTbilisi, displayBookingDate } from '../lib/bookingDates'
 import { getJson, postWithCsrf } from '../lib/api'
-import type { Booking, City } from '../types/api'
+import type { Booking, City, Review } from '../types/api'
 
 const views = [
   ['upcoming', 'მომავალი'],
@@ -25,6 +25,10 @@ export default function BookingsPage() {
   const [cancelError, setCancelError] = useState('')
   const [notice, setNotice] = useState('')
   const [confirmId, setConfirmId] = useState<number | null>(null)
+  const [reviewingId, setReviewingId] = useState<number | null>(null)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [submittingReview, setSubmittingReview] = useState(false)
+  const [reviewError, setReviewError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -117,6 +121,45 @@ export default function BookingsPage() {
     setSearchParams(params)
   }
 
+  async function handleReviewSubmit(event: FormEvent<HTMLFormElement>, bookingId: number) {
+    event.preventDefault()
+    if (submittingReview) return
+    const formData = new FormData(event.currentTarget)
+    setSubmittingReview(true)
+    setReviewError('')
+    setNotice('')
+
+    try {
+      const response = await postWithCsrf(`/api/bookings/${bookingId}/review/`, {
+        rating: reviewRating,
+        comment: String(formData.get('comment') ?? '').trim(),
+      })
+
+      if (response.status === 400 || response.status === 409) {
+        const data: { detail?: string } | null = await response.json().catch(() => null)
+        setReviewError(data?.detail || 'შეფასების დამატება ვერ მოხერხდა.')
+        return
+      }
+      if (!response.ok) throw new Error('Review create failed')
+
+      const created: Review = await response.json()
+      setReviewingId(null)
+      setReviewRating(5)
+      setNotice('შეფასება წარმატებით დაემატა. გმადლობთ!')
+      setBookings((current) =>
+        current?.map((booking) =>
+          booking.id === bookingId
+            ? { ...booking, has_review: true, review_rating: created.rating }
+            : booking,
+        ) ?? null,
+      )
+    } catch {
+      setReviewError('შეფასების გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.')
+    } finally {
+      setSubmittingReview(false)
+    }
+  }
+
   const today = todayInTbilisi()
   const visibleBookings = bookings?.filter((booking) => {
     if (selected === 'pending') return booking.status === 'pending' && booking.check_out > today
@@ -180,6 +223,71 @@ export default function BookingsPage() {
               ) : (
                 <button type="button" className="d-button d-secondary" disabled={cancellingId !== null}
                   onClick={() => { setConfirmId(booking.id); setCancelError('') }}>ჯავშნის გაუქმება</button>
+              )}
+            </div>
+          )}
+          {booking.status === 'confirmed' && booking.check_out <= today && (
+            <div className="border-t border-surface-border pt-3">
+              {booking.has_review ? (
+                <p className="inline-flex items-center gap-1.5 rounded-md bg-soft px-2.5 py-1 text-xs font-semibold text-brand">
+                  <span aria-hidden="true">★</span> შეფასებულია ({booking.review_rating}/5)
+                </p>
+              ) : reviewingId === booking.id ? (
+                <form onSubmit={(event) => void handleReviewSubmit(event, booking.id)} className="space-y-3">
+                  <div className="space-y-1">
+                    <span className="block text-sm font-medium">შეფასება (1–5)</span>
+                    <div className="flex gap-1.5" role="group" aria-label="ვარსკვლავების არჩევა">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          aria-pressed={reviewRating === star}
+                          onClick={() => setReviewRating(star)}
+                          className={`min-h-10 min-w-10 rounded-lg border text-sm font-semibold ${
+                            star <= reviewRating
+                              ? 'border-brand bg-soft text-brand'
+                              : 'border-stone-300 bg-white text-stone-500'
+                          }`}
+                        >
+                          ★ {star}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="block space-y-1 text-sm">
+                    <span>კომენტარი (არასავალდებულო)</span>
+                    <textarea
+                      name="comment"
+                      rows={3}
+                      maxLength={1500}
+                      placeholder="გაუზიარე შთაბეჭდილება სხვა სტუმრებს…"
+                      disabled={submittingReview}
+                      className="d-control"
+                    />
+                  </label>
+                  {reviewError && <p role="alert" className="text-sm text-red-700">{reviewError}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="submit" disabled={submittingReview} className="d-button">
+                      {submittingReview ? 'იგზავნება…' : 'შეფასების გაგზავნა'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submittingReview}
+                      onClick={() => { setReviewingId(null); setReviewError('') }}
+                      className="d-button d-secondary"
+                    >
+                      გაუქმება
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="d-button d-secondary"
+                  onClick={() => { setReviewingId(booking.id); setReviewRating(5); setReviewError('') }}
+                >
+                  ★ შეფასების დატოვება
+                </button>
               )}
             </div>
           )}

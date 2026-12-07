@@ -7,6 +7,12 @@ export type AuthUser = {
   phone: string
 }
 
+export type Amenity = {
+  id: number
+  slug: string
+  name: string
+}
+
 export type City = {
   id: number
   name: string
@@ -30,6 +36,9 @@ export type Hotel = {
   address: string
   photo: string | null
   city: City
+  amenities: Amenity[]
+  average_rating: number | null
+  reviews_count: number
 }
 
 export type RoomType = 'single' | 'double' | 'twin' | 'triple' | 'family' | 'deluxe' | 'other'
@@ -39,6 +48,7 @@ export type Room = {
   hotel: number
   hotel_name: string
   city: City
+  amenities: Amenity[]
   room_number: string
   name: string
   room_type: RoomType
@@ -59,6 +69,16 @@ export type GalleryPhoto = {
 export type HotelDetail = Hotel & { gallery: GalleryPhoto[] }
 export type RoomDetail = Room & { gallery: GalleryPhoto[] }
 
+export type Review = {
+  id: number
+  booking: number
+  hotel: number
+  author_name: string
+  rating: number
+  comment: string
+  created_at: string
+}
+
 export type Booking = {
   id: number
   hotel?: number
@@ -75,4 +95,32 @@ export type Booking = {
   total_price: string
   status: 'pending' | 'confirmed' | 'rejected' | 'cancelled'
   status_display: string
+  has_review?: boolean
+  review_rating?: number | null
+}
+
+export type OwnerAnalytics = {
+  total_bookings: number
+  confirmed_count: number
+  pending_count: number
+  rejected_count: number
+  cancelled_count: number
+  total_revenue: string
+  upcoming_revenue: string
+  approval_rate: number | null
+  average_rating: number | null
+  reviews_count: number
+  monthly: {
+    month: string
+    bookings_count: number
+    revenue: string
+  }[]
+  top_hotels: {
+    id: number
+    name: string
+    confirmed_count: number
+    revenue: string
+    average_rating: number | null
+    reviews_count: number
+  }[]
 }

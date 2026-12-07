@@ -19,6 +19,19 @@ class City(models.Model):
         return self.name
 
 
+class Amenity(models.Model):
+    slug = models.SlugField(max_length=50, unique=True)
+    name = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        ordering = ['name']
+        verbose_name = 'კეთილმოწყობა'
+        verbose_name_plural = 'კეთილმოწყობები'
+
+    def __str__(self):
+        return self.name
+
+
 class Hotel(models.Model):
     # გამოქვეყნების სტატუსები
     class PublicationStatus(models.TextChoices):
@@ -46,6 +59,12 @@ class Hotel(models.Model):
     photo = models.ImageField(
         upload_to='hotels/',
         validators=[validate_uploaded_image],
+    )
+    amenities = models.ManyToManyField(
+        Amenity,
+        blank=True,
+        related_name='hotels',
+        verbose_name='კეთილმოწყობა',
     )
     is_active = models.BooleanField(default=True)
 
@@ -212,3 +231,32 @@ class RoomPhoto(models.Model):
 
     def __str__(self):
         return self.caption or self.image.name
+
+
+# მომხმარებლის რჩეული სასტუმროები
+class FavoriteHotel(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='favorite_hotels',
+    )
+    hotel = models.ForeignKey(
+        Hotel,
+        on_delete=models.CASCADE,
+        related_name='favorited_by',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'რჩეული სასტუმრო'
+        verbose_name_plural = 'რჩეული სასტუმროები'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'hotel'],
+                name='unique_favorite_hotel_per_user',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.user_id} → {self.hotel_id}'

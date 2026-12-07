@@ -155,6 +155,18 @@ function RoomDetails({ id }: { id: string }) {
               <section className="d-panel space-y-3">
                 <h2 className="text-xl font-semibold">ნომრის შესახებ</h2>
                 <p className="whitespace-pre-line leading-relaxed text-stone-700">{room.description}</p>
+                {room.amenities.length > 0 && (
+                  <div className="space-y-2 border-t border-surface-border pt-3">
+                    <h3 className="text-sm font-semibold">სასტუმროს კეთილმოწყობა</h3>
+                    <ul className="flex flex-wrap gap-2">
+                      {room.amenities.map((amenity) => (
+                        <li key={amenity.id} className="rounded-md bg-soft px-2.5 py-1 text-xs font-medium text-brand">
+                          {amenity.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {!checkingOwnership && !isOwnRoom && (
                   <a href="#booking" className="d-button lg:hidden">თარიღების არჩევა</a>
                 )}

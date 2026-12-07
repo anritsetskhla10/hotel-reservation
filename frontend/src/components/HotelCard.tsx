@@ -1,22 +1,69 @@
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
+import { useAuth } from '../lib/authContext'
 import type { Hotel } from '../types/api'
 
 export default function HotelCard({ hotel }: { hotel: Hotel }) {
+  const navigate = useNavigate()
+  const { user, favoriteIds, toggleFavorite } = useAuth()
+  const isFavorite = favoriteIds.has(hotel.id)
+
+  function handleFavoriteClick() {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+    void toggleFavorite(hotel.id)
+  }
+
   return (
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-white">
-      <div className="aspect-4/3 shrink-0 overflow-hidden bg-soft">
+      <div className="relative aspect-4/3 shrink-0 overflow-hidden bg-soft">
         {hotel.photo ? (
           <img src={hotel.photo} alt={hotel.name} loading="lazy" className="size-full object-cover" />
         ) : (
           <div className="grid size-full place-items-center text-sm text-stone-600">ფოტო არ არის</div>
         )}
+        <button
+          type="button"
+          onClick={handleFavoriteClick}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? `${hotel.name} — რჩეულებიდან ამოღება` : `${hotel.name} — რჩეულებში დამატება`}
+          className="absolute right-2.5 top-2.5 grid size-10 place-items-center rounded-full bg-white/95 text-lg shadow-sm ring-1 ring-stone-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <span aria-hidden="true" className={isFavorite ? 'text-rose-600' : 'text-stone-500'}>
+            {isFavorite ? '♥' : '♡'}
+          </span>
+        </button>
       </div>
       <div className="space-y-2 wrap-break-word p-4 sm:p-5">
-        <p className="text-sm font-medium text-brand">{hotel.city.name}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-brand">{hotel.city.name}</p>
+          {hotel.average_rating !== null && (
+            <p className="inline-flex items-center gap-1 rounded-md bg-soft px-2 py-0.5 text-xs font-semibold text-brand tabular-nums">
+              <span aria-hidden="true">★</span>
+              {hotel.average_rating.toFixed(1)}
+              <span className="font-normal text-stone-600">({hotel.reviews_count})</span>
+            </p>
+          )}
+        </div>
         <h2 className="text-lg font-semibold leading-snug">{hotel.name}</h2>
         <p className="text-sm leading-relaxed text-stone-600">{hotel.address}</p>
         <p className="line-clamp-3 text-sm leading-relaxed text-stone-700">{hotel.description}</p>
+        {hotel.amenities.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="კეთილმოწყობა">
+            {hotel.amenities.slice(0, 3).map((amenity) => (
+              <li key={amenity.id} className="rounded-md bg-soft px-2 py-0.5 text-xs text-stone-700">
+                {amenity.name}
+              </li>
+            ))}
+            {hotel.amenities.length > 3 && (
+              <li className="rounded-md bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
+                +{hotel.amenities.length - 3}
+              </li>
+            )}
+          </ul>
+        )}
       </div>
       <div className="mt-auto grid shrink-0 grid-cols-2 gap-2 border-t border-surface-border bg-canvas p-3 sm:px-4">
         <Link to={`/hotels/${hotel.id}`}

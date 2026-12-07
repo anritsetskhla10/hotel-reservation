@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from hotels.serializers import CitySerializer
 
-from .models import Booking
+from .models import Booking, Review
 
 
 # ჯავშნის მონაცემები სასტუმროსა და ნომრის ინფორმაციით
@@ -17,6 +17,8 @@ class BookingSerializer(serializers.ModelSerializer):
         source='get_status_display',
         read_only=True,
     )
+    has_review = serializers.SerializerMethodField()
+    review_rating = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -37,8 +39,18 @@ class BookingSerializer(serializers.ModelSerializer):
             'total_price',
             'status',
             'status_display',
+            'has_review',
+            'review_rating',
         )
         read_only_fields = fields
+
+    def get_has_review(self, obj) -> bool:
+        return hasattr(obj, 'review') and obj.review is not None
+
+    def get_review_rating(self, obj) -> int | None:
+        if hasattr(obj, 'review') and obj.review is not None:
+            return obj.review.rating
+        return None
 
 
 # ჯავშნების ქალაქით ფილტრის შემოწმება
@@ -62,3 +74,23 @@ class BookingCreateSerializer(serializers.Serializer):
     contact_phone = serializers.CharField(max_length=20)
     check_in = serializers.DateField()
     check_out = serializers.DateField()
+
+
+# სასტუმროს შეფასების მონაცემები
+class ReviewSerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Review
+        fields = ('id', 'booking', 'hotel', 'author_name', 'rating', 'comment', 'created_at')
+        read_only_fields = fields
+
+    def get_author_name(self, obj) -> str:
+        full_name = f'{obj.user.first_name} {obj.user.last_name}'.strip()
+        return full_name or obj.user.username
+
+
+# ახალი შეფასების შემოწმება
+class ReviewCreateSerializer(serializers.Serializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    comment = serializers.CharField(max_length=1500, required=False, allow_blank=True, default='')

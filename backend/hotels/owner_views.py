@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsSiteUser
 
-from .models import Hotel, Room
+from .models import Amenity, Hotel, Room
 from .validators import schedule_file_delete
 
 HOTEL_MODERATION_FIELDS = ('name', 'city', 'address', 'description', 'photo')
@@ -28,12 +28,17 @@ class MyHotelSerializer(serializers.ModelSerializer):
         source='get_publication_status_display',
         read_only=True,
     )
+    amenities = serializers.PrimaryKeyRelatedField(
+        queryset=Amenity.objects.all(),
+        many=True,
+        required=False,
+    )
 
     class Meta:
         model = Hotel
         fields = (
             'id', 'name', 'city', 'city_name', 'address', 'description', 'photo',
-            'is_active', 'publication_status', 'publication_status_display',
+            'amenities', 'is_active', 'publication_status', 'publication_status_display',
         )
         read_only_fields = ('id', 'is_active', 'publication_status')
 
@@ -46,7 +51,11 @@ class MyHotelListCreateView(ListCreateAPIView):
     serializer_class = MyHotelSerializer
 
     def get_queryset(self):
-        return Hotel.objects.filter(owner=self.request.user).select_related('city')
+        return (
+            Hotel.objects.filter(owner=self.request.user)
+            .select_related('city')
+            .prefetch_related('amenities')
+        )
 
     # მფლობელისა და საწყისი სტატუსის მინიჭება
     def perform_create(self, serializer):

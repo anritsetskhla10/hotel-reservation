@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateRangeField, RangeOperators
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -125,3 +126,47 @@ class Booking(models.Model):
 
     def __str__(self):
         return f'ჯავშანი #{self.pk} — ნომერი {self.room_id}'
+
+
+# დასრულებული ჯავშნის ვერიფიცირებული შეფასება
+class Review(models.Model):
+    booking = models.OneToOneField(
+        Booking,
+        on_delete=models.CASCADE,
+        related_name='review',
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='reviews',
+    )
+    hotel = models.ForeignKey(
+        'hotels.Hotel',
+        on_delete=models.CASCADE,
+        related_name='reviews',
+    )
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    comment = models.TextField(max_length=1500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'შეფასება'
+        verbose_name_plural = 'შეფასებები'
+        indexes = [
+            models.Index(
+                fields=['hotel', '-created_at'],
+                name='review_hotel_created_idx',
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(rating__gte=1, rating__lte=5),
+                name='review_rating_between_1_and_5',
+            ),
+        ]
+
+    def __str__(self):
+        return f'შეფასება #{self.pk} ({self.rating}/5) — სასტუმრო {self.hotel_id}'

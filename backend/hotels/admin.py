@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 
 from .forms import RoomAdminForm
-from .models import City, Hotel, HotelPhoto, Room, RoomPhoto
+from .models import Amenity, City, FavoriteHotel, Hotel, HotelPhoto, Room, RoomPhoto
 
 
 # ქალაქების მართვა
@@ -10,6 +10,14 @@ from .models import City, Hotel, HotelPhoto, Room, RoomPhoto
 class CityAdmin(admin.ModelAdmin):
     list_display = ('id', 'name')
     search_fields = ('name',)
+
+
+# კეთილმოწყობის მართვა
+@admin.register(Amenity)
+class AmenityAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name', 'slug')
+    search_fields = ('name', 'slug')
+    prepopulated_fields = {'slug': ('name',)}
 
 
 # ნომრების მართვა სასტუმროს ფორმიდან
@@ -48,11 +56,12 @@ class HotelAdmin(admin.ModelAdmin):
     list_filter = ('city', 'publication_status', 'is_active')
     search_fields = ('name', 'address', 'city__name', 'owner__username')
     list_select_related = ('city', 'owner')
+    filter_horizontal = ('amenities',)
 
     # ფორმის განყოფილებები
     fieldsets = (
         ('ძირითადი ინფორმაცია', {
-            'fields': ('name', 'city', 'owner', 'description', 'address'),
+            'fields': ('name', 'city', 'owner', 'description', 'address', 'amenities'),
         }),
         ('ფოტო და სტატუსი', {
             'fields': ('photo', 'photo_preview', 'publication_status', 'is_active'),
