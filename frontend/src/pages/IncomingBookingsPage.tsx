@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import BookingCard from '../components/BookingCard'
 import { getJson, postWithCsrf } from '../lib/api'
 import { todayInTbilisi } from '../lib/bookingDates'
+import { useI18n } from '../lib/i18nContext'
 import type { Booking } from '../types/api'
 
 type OwnerHotelOption = {
@@ -11,19 +12,20 @@ type OwnerHotelOption = {
 }
 
 const statusFilters = [
-  ['', 'ყველა'],
-  ['pending', 'მოლოდინში'],
-  ['confirmed', 'დადასტურებული'],
-  ['rejected', 'უარყოფილი'],
-  ['cancelled', 'გაუქმებული'],
+  ['', 'ყველა', 'All'],
+  ['pending', 'მოლოდინში', 'Pending'],
+  ['confirmed', 'დადასტურებული', 'Confirmed'],
+  ['rejected', 'უარყოფილი', 'Rejected'],
+  ['cancelled', 'გაუქმებული', 'Cancelled'],
 ] as const
 
 export default function IncomingBookingsPage() {
+  const { t, bookingStatusName } = useI18n()
   const [bookings, setBookings] = useState<Booking[] | null>(null)
   const [hotels, setHotels] = useState<OwnerHotelOption[]>([])
   const [statusFilter, setStatusFilter] = useState('')
   const [hotelFilter, setHotelFilter] = useState('')
-  const [loadError, setLoadError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
   const [decisionError, setDecisionError] = useState('')
   const [notice, setNotice] = useState('')
   const [updatingId, setUpdatingId] = useState<number | null>(null)
@@ -51,12 +53,12 @@ export default function IncomingBookingsPage() {
     getJson<Booking[]>(path, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
-          setLoadError('')
+          setLoadFailed(false)
           setBookings(data)
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setLoadError('მოთხოვნების ჩატვირთვა ვერ მოხერხდა.')
+        if (!controller.signal.aborted) setLoadFailed(true)
       })
     return () => controller.abort()
   }, [statusFilter, hotelFilter])
@@ -72,7 +74,7 @@ export default function IncomingBookingsPage() {
       const response = await postWithCsrf(`/api/bookings/${id}/${action}/`, {})
       if (response.status === 409) {
         const data: { detail?: string } | null = await response.json().catch(() => null)
-        setDecisionError(data?.detail || 'მოთხოვნის სტატუსი შეიცვალა. განაახლეთ გვერდი.')
+        setDecisionError(data?.detail || t('მოთხოვნის სტატუსი შეიცვალა. განაახლეთ გვერდი.', 'Booking status has changed. Please refresh.'))
         return
       }
       if (!response.ok) throw new Error('Booking decision failed')
@@ -83,9 +85,10 @@ export default function IncomingBookingsPage() {
         const mapped = current.map((booking) => booking.id === id ? updated : booking)
         return statusFilter ? mapped.filter((booking) => booking.status === statusFilter) : mapped
       })
-      setNotice(`მოთხოვნა #${id} — ${updated.status_display}.`)
+      const statusText = bookingStatusName(updated.status, updated.status_display)
+      setNotice(t(`მოთხოვნა #${id} — ${statusText}.`, `Request #${id} — ${statusText}.`))
     } catch {
-      setDecisionError('გადაწყვეტილება ვერ შეინახა. სცადეთ ხელახლა.')
+      setDecisionError(t('გადაწყვეტილება ვერ შეინახა. სცადეთ ხელახლა.', 'Could not save decision. Please try again.'))
     } finally {
       setUpdatingId(null)
     }
@@ -96,11 +99,11 @@ export default function IncomingBookingsPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="d-title">შემოსული მოთხოვნები</h1>
+      <h1 className="d-title">{t('შემოსული მოთხოვნები', 'Incoming requests')}</h1>
 
       <div className="d-panel flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="სტატუსის ფილტრი">
-          {statusFilters.map(([key, label]) => (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('სტატუსის ფილტრი', 'Status filter')}>
+          {statusFilters.map(([key, labelKa, labelEn]) => (
             <button
               key={key}
               type="button"
@@ -114,14 +117,14 @@ export default function IncomingBookingsPage() {
               }}
               className="d-button d-secondary aria-pressed:border-brand aria-pressed:bg-soft"
             >
-              {label}
+              {t(labelKa, labelEn)}
             </button>
           ))}
         </div>
 
         {hotels.length > 1 && (
           <label className="block w-full space-y-1 text-sm font-medium sm:w-52">
-            <span>სასტუმრო</span>
+            <span>{t('სასტუმრო', 'Hotel')}</span>
             <select
               className="d-control font-normal"
               value={hotelFilter}
@@ -133,7 +136,7 @@ export default function IncomingBookingsPage() {
                 setHotelFilter(event.target.value)
               }}
             >
-              <option value="">ყველა სასტუმრო</option>
+              <option value="">{t('ყველა სასტუმრო', 'All hotels')}</option>
               {hotels.map((hotel) => (
                 <option key={hotel.id} value={hotel.id}>{hotel.name}</option>
               ))}
@@ -142,11 +145,13 @@ export default function IncomingBookingsPage() {
         )}
       </div>
 
-      {loadError && <p role="alert" className="d-panel">{loadError}</p>}
-      {!loadError && !bookings && <p role="status" className="d-panel">მოთხოვნები იტვირთება…</p>}
+      {loadFailed && <p role="alert" className="d-panel">{t('მოთხოვნების ჩატვირთვა ვერ მოხერხდა.', 'Could not load requests.')}</p>}
+      {!loadFailed && !bookings && <p role="status" className="d-panel">{t('მოთხოვნები იტვირთება…', 'Loading requests…')}</p>}
       {bookings?.length === 0 && (
         <p className="d-panel text-stone-600">
-          {statusFilter || hotelFilter ? 'არჩეული ფილტრით მოთხოვნები ვერ მოიძებნა.' : 'შემოსული მოთხოვნები ჯერ არ გაქვს.'}
+          {statusFilter || hotelFilter
+            ? t('არჩეული ფილტრით მოთხოვნები ვერ მოიძებნა.', 'No requests match the selected filter.')
+            : t('შემოსული მოთხოვნები ჯერ არ გაქვს.', 'You have no incoming requests yet.')}
         </p>
       )}
       {notice && <p role="status" className="d-notice">{notice}</p>}
@@ -155,10 +160,10 @@ export default function IncomingBookingsPage() {
         const isExpiredPending = booking.status === 'pending' && booking.check_in < today
         return (
           <BookingCard key={booking.id} booking={booking}>
-            <p className="text-sm">სტუმარი · <strong>{booking.contact_name}</strong></p>
+            <p className="text-sm">{t('სტუმარი', 'Guest')} · <strong>{booking.contact_name}</strong></p>
             {isExpiredPending && (
               <p className="d-notice text-amber-900">
-                შესვლის თარიღი უკვე გასულია — დადასტურება შეუძლებელია.
+                {t('შესვლის თარიღი უკვე გასულია — დადასტურება შეუძლებელია.', 'Check-in date has passed — this request can no longer be confirmed.')}
               </p>
             )}
             {errorId === booking.id && decisionError && (
@@ -169,12 +174,12 @@ export default function IncomingBookingsPage() {
                 {!isExpiredPending && (
                   <button type="button" disabled={updatingId !== null} className="d-button"
                     onClick={() => void decide(booking.id, 'confirm')}>
-                    {updatingId === booking.id ? 'მუშავდება…' : 'დადასტურება'}
+                    {updatingId === booking.id ? t('მუშავდება…', 'Processing…') : t('დადასტურება', 'Confirm')}
                   </button>
                 )}
                 <button type="button" disabled={updatingId !== null} className="d-button d-secondary"
                   onClick={() => void decide(booking.id, 'reject')}>
-                  უარყოფა
+                  {t('უარყოფა', 'Reject')}
                 </button>
               </div>
             )}

@@ -5,6 +5,7 @@ import FilterSidebar from '../components/FilterSidebar'
 import Pagination from '../components/Pagination'
 import RoomCard from '../components/RoomCard'
 import RoomFilters from '../components/RoomFilters'
+import { useI18n } from '../lib/i18nContext'
 import type { PaginatedResponse, Room } from '../types/api'
 
 function RoomResults({
@@ -14,6 +15,7 @@ function RoomResults({
   query: string
   onPageChange: (nextPage: number) => void
 }) {
+  const { t } = useI18n()
   const [data, setData] = useState<PaginatedResponse<Room> | null>(null)
   const [error, setError] = useState('')
 
@@ -32,7 +34,7 @@ function RoomResults({
             await response.json().catch(() => null)
           const message = details && Object.values(details).flat().find((v): v is string => typeof v === 'string')
           if (!controller.signal.aborted) {
-            setError(message || 'შეამოწმეთ ძებნის პარამეტრები.')
+            setError(message || 'invalid-params')
           }
           return
         }
@@ -42,20 +44,24 @@ function RoomResults({
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setError('ნომრების ჩატვირთვა ვერ მოხერხდა.')
+          setError('load-failed')
         }
       })
 
     return () => controller.abort()
   }, [query])
 
+  if (error === 'invalid-params') return <p role="alert">{t('შეამოწმეთ ძებნის პარამეტრები.', 'Please check your search filters.')}</p>
+  if (error === 'load-failed') return <p role="alert">{t('ნომრების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load rooms.')}</p>
   if (error) return <p role="alert">{error}</p>
-  if (data === null) return <p role="status">ნომრები იტვირთება…</p>
-  if (data.results.length === 0) return <p>ნომრები ვერ მოიძებნა.</p>
+  if (data === null) return <p role="status">{t('ნომრები იტვირთება…', 'Loading rooms…')}</p>
+  if (data.results.length === 0) return <p>{t('ნომრები ვერ მოიძებნა.', 'No rooms found.')}</p>
 
   return (
     <div className="space-y-4">
-      <p role="status" className="text-sm text-stone-600">ნაპოვნია {data.count} ნომერი</p>
+      <p role="status" className="text-sm text-stone-600">
+        {t(`ნაპოვნია ${data.count} ნომერი`, `Found ${data.count} ${data.count === 1 ? 'room' : 'rooms'}`)}
+      </p>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {data.results.map((room) => <RoomCard key={room.id} room={room} />)}
       </div>
@@ -65,6 +71,7 @@ function RoomResults({
 }
 
 export default function RoomsPage() {
+  const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.toString()
 
@@ -77,12 +84,12 @@ export default function RoomsPage() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="d-title">ნომრები</h1>
+      <h1 className="d-title">{t('ნომრები', 'Rooms')}</h1>
       <div className="grid items-start gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
         <FilterSidebar>
           <RoomFilters key={`filters:${query}`} />
         </FilterSidebar>
-        <section className="min-w-0" aria-label="ნომრების შედეგები">
+        <section className="min-w-0" aria-label={t('ნომრების შედეგები', 'Room results')}>
           <RoomResults key={`results:${query}`} query={query} onPageChange={handlePageChange} />
         </section>
       </div>

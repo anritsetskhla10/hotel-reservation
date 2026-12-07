@@ -2,25 +2,27 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import BookingCard from '../components/BookingCard'
-import { todayInTbilisi, displayBookingDate } from '../lib/bookingDates'
+import { todayInTbilisi } from '../lib/bookingDates'
 import { getJson, postWithCsrf } from '../lib/api'
+import { useI18n } from '../lib/i18nContext'
 import type { Booking, City, Review } from '../types/api'
 
 const views = [
-  ['upcoming', 'მომავალი'],
-  ['pending', 'მოლოდინში'],
-  ['history', 'ისტორია'],
+  ['upcoming', 'მომავალი', 'Upcoming'],
+  ['pending', 'მოლოდინში', 'Pending'],
+  ['history', 'ისტორია', 'History'],
 ] as const
 
 export default function BookingsPage() {
+  const { t, cityName, formatDate } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const selected = views.find(([key]) => key === searchParams.get('status'))?.[0] ?? 'upcoming'
   const [bookings, setBookings] = useState<Booking[] | null>(null)
-  const [error, setError] = useState('')
+  const [hasError, setHasError] = useState(false)
   const [needsLogin, setNeedsLogin] = useState(false)
   const [cities, setCities] = useState<City[]>([])
   const [cityId, setCityId] = useState('')
-  const [cityError, setCityError] = useState('')
+  const [cityLoadFailed, setCityLoadFailed] = useState(false)
   const [cancellingId, setCancellingId] = useState<number | null>(null)
   const [cancelError, setCancelError] = useState('')
   const [notice, setNotice] = useState('')
@@ -39,7 +41,7 @@ export default function BookingsPage() {
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setCityError('ქალაქების ჩატვირთვა ვერ მოხერხდა.')
+          setCityLoadFailed(true)
         }
       })
 
@@ -62,7 +64,7 @@ export default function BookingsPage() {
         if (error instanceof Error && ['HTTP 401', 'HTTP 403'].includes(error.message)) {
           setNeedsLogin(true)
         } else {
-          setError('ჯავშნების ჩატვირთვა ვერ მოხერხდა.')
+          setHasError(true)
         }
       })
 
@@ -84,7 +86,7 @@ export default function BookingsPage() {
 
       if (response.status === 409) {
         const data: { detail?: string } | null = await response.json().catch(() => null)
-        setCancelError(data?.detail || 'ამ ჯავშნის გაუქმება შეუძლებელია.')
+        setCancelError(data?.detail || t('ამ ჯავშნის გაუქმება შეუძლებელია.', 'This booking cannot be cancelled.'))
         const query = cityId ? `?${new URLSearchParams({ city: cityId })}` : ''
         getJson<Booking[]>(`/api/bookings/${query}`)
           .then((fresh) => setBookings(fresh))
@@ -93,13 +95,13 @@ export default function BookingsPage() {
       }
 
       if (!response.ok) {
-        setCancelError('ჯავშნის გაუქმება ვერ მოხერხდა. სცადეთ ხელახლა.')
+        setCancelError(t('ჯავშნის გაუქმება ვერ მოხერხდა. სცადეთ ხელახლა.', 'Could not cancel booking. Please try again.'))
         return
       }
 
       const updatedBooking: Booking = await response.json()
       setConfirmId(null)
-      setNotice('ჯავშანი გაუქმდა. ჩანაწერი ისტორიაშია.')
+      setNotice(t('ჯავშანი გაუქმდა. ჩანაწერი ისტორიაშია.', 'Booking cancelled. Moved to history.'))
       selectStatus('history')
 
       setBookings((current) =>
@@ -108,7 +110,7 @@ export default function BookingsPage() {
         ) ?? null,
       )
     } catch {
-      setCancelError('სერვერთან დაკავშირება ვერ მოხერხდა.')
+      setCancelError(t('სერვერთან დაკავშირება ვერ მოხერხდა.', 'Could not connect to the server.'))
     } finally {
       setCancellingId(null)
     }
@@ -137,7 +139,7 @@ export default function BookingsPage() {
 
       if (response.status === 400 || response.status === 409) {
         const data: { detail?: string } | null = await response.json().catch(() => null)
-        setReviewError(data?.detail || 'შეფასების დამატება ვერ მოხერხდა.')
+        setReviewError(data?.detail || t('შეფასების დამატება ვერ მოხერხდა.', 'Could not submit review.'))
         return
       }
       if (!response.ok) throw new Error('Review create failed')
@@ -145,7 +147,7 @@ export default function BookingsPage() {
       const created: Review = await response.json()
       setReviewingId(null)
       setReviewRating(5)
-      setNotice('შეფასება წარმატებით დაემატა. გმადლობთ!')
+      setNotice(t('შეფასება წარმატებით დაემატა. გმადლობთ!', 'Review submitted successfully. Thank you!'))
       setBookings((current) =>
         current?.map((booking) =>
           booking.id === bookingId
@@ -154,7 +156,7 @@ export default function BookingsPage() {
         ) ?? null,
       )
     } catch {
-      setReviewError('შეფასების გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.')
+      setReviewError(t('შეფასების გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.', 'Could not submit review. Please try again.'))
     } finally {
       setSubmittingReview(false)
     }
@@ -169,60 +171,65 @@ export default function BookingsPage() {
 
   return (
     <section className="min-w-0 space-y-4">
-      <h1 className="d-title">ჩემი ჯავშნები</h1>
-      {needsLogin ? <Link to="/login" className="d-button">შედი ანგარიშში</Link> : (
+      <h1 className="d-title">{t('ჩემი ჯავშნები', 'My bookings')}</h1>
+      {needsLogin ? <Link to="/login" className="d-button">{t('შედი ანგარიშში', 'Sign in')}</Link> : (
         <div className="d-panel flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="ჯავშნის სტატუსი">
-            {views.map(([key, label]) => (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('ჯავშნის სტატუსი', 'Booking status')}>
+            {views.map(([key, labelKa, labelEn]) => (
               <button key={key} type="button" aria-pressed={selected === key}
                 className="d-button d-secondary aria-pressed:border-brand aria-pressed:bg-soft" disabled={cancellingId !== null}
                 onClick={() => { setConfirmId(null); setNotice(''); setCancelError(''); selectStatus(key) }}>
-                {label}
+                {t(labelKa, labelEn)}
               </button>
             ))}
           </div>
           <label className="block w-full space-y-1 text-sm font-medium sm:w-44">
-            <span>ქალაქი</span>
+            <span>{t('ქალაქი', 'City')}</span>
             <select className="d-control" value={cityId} disabled={cancellingId !== null}
               onChange={(event) => {
                 setBookings(null)
-                setError('')
+                setHasError(false)
                 setNotice('')
                 setCancelError('')
                 setConfirmId(null)
                 setCityId(event.target.value)
               }}>
-              <option value="">ყველა ქალაქი</option>
-              {cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+              <option value="">{t('ყველა ქალაქი', 'All cities')}</option>
+              {cities.map((city) => <option key={city.id} value={city.id}>{cityName(city.name)}</option>)}
             </select>
           </label>
         </div>
       )}
-      {cityError && <p role="alert" className="text-sm text-red-700">{cityError}</p>}
-      {error && <p role="alert" className="d-panel">{error}</p>}
+      {cityLoadFailed && <p role="alert" className="text-sm text-red-700">{t('ქალაქების ჩატვირთვა ვერ მოხერხდა.', 'Could not load cities.')}</p>}
+      {hasError && <p role="alert" className="d-panel">{t('ჯავშნების ჩატვირთვა ვერ მოხერხდა.', 'Could not load bookings.')}</p>}
       {notice && <p role="status" className="d-notice">{notice}</p>}
-      {!needsLogin && !error && !bookings && <p role="status" className="d-panel">ჯავშნები იტვირთება…</p>}
-      {visibleBookings?.length === 0 && <p className="d-panel text-stone-600">ამ განყოფილებაში ჯავშანი არ არის.</p>}
+      {!needsLogin && !hasError && !bookings && <p role="status" className="d-panel">{t('ჯავშნები იტვირთება…', 'Loading bookings…')}</p>}
+      {visibleBookings?.length === 0 && <p className="d-panel text-stone-600">{t('ამ განყოფილებაში ჯავშანი არ არის.', 'No bookings in this section.')}</p>}
       {visibleBookings?.map((booking) => (
         <BookingCard key={booking.id} booking={booking}>
           {(booking.status === 'confirmed' || booking.status === 'pending') && booking.check_in > today && (
             <div className="space-y-2">
               {confirmId === booking.id ? (
                 <>
-                  <p className="text-sm">გაუქმდეს {displayBookingDate(booking.check_in)} – {displayBookingDate(booking.check_out)} ჯავშანი?</p>
+                  <p className="text-sm">
+                    {t(
+                      `გაუქმდეს ${formatDate(booking.check_in)} – ${formatDate(booking.check_out)} ჯავშანი?`,
+                      `Cancel booking for ${formatDate(booking.check_in)} – ${formatDate(booking.check_out)}?`,
+                    )}
+                  </p>
                   {cancelError && <p role="alert" className="text-sm text-red-700">{cancelError}</p>}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="d-button d-secondary border-red-200 text-red-700"
                       disabled={cancellingId !== null} onClick={() => void handleCancel(booking.id)}>
-                      {cancellingId === booking.id ? 'უქმდება…' : 'გაუქმების დადასტურება'}
+                      {cancellingId === booking.id ? t('უქმდება…', 'Cancelling…') : t('გაუქმების დადასტურება', 'Confirm cancellation')}
                     </button>
                     <button type="button" className="d-button d-secondary" disabled={cancellingId !== null}
-                      onClick={() => { setConfirmId(null); setCancelError('') }}>დატოვება</button>
+                      onClick={() => { setConfirmId(null); setCancelError('') }}>{t('დატოვება', 'Keep booking')}</button>
                   </div>
                 </>
               ) : (
                 <button type="button" className="d-button d-secondary" disabled={cancellingId !== null}
-                  onClick={() => { setConfirmId(booking.id); setCancelError('') }}>ჯავშნის გაუქმება</button>
+                  onClick={() => { setConfirmId(booking.id); setCancelError('') }}>{t('ჯავშნის გაუქმება', 'Cancel booking')}</button>
               )}
             </div>
           )}
@@ -230,13 +237,13 @@ export default function BookingsPage() {
             <div className="border-t border-surface-border pt-3">
               {booking.has_review ? (
                 <p className="inline-flex items-center gap-1.5 rounded-md bg-soft px-2.5 py-1 text-xs font-semibold text-brand">
-                  <span aria-hidden="true">★</span> შეფასებულია ({booking.review_rating}/5)
+                  <span aria-hidden="true">★</span> {t(`შეფასებულია (${booking.review_rating}/5)`, `Reviewed (${booking.review_rating}/5)`)}
                 </p>
               ) : reviewingId === booking.id ? (
                 <form onSubmit={(event) => void handleReviewSubmit(event, booking.id)} className="space-y-3">
                   <div className="space-y-1">
-                    <span className="block text-sm font-medium">შეფასება (1–5)</span>
-                    <div className="flex gap-1.5" role="group" aria-label="ვარსკვლავების არჩევა">
+                    <span className="block text-sm font-medium">{t('შეფასება (1–5)', 'Rating (1–5)')}</span>
+                    <div className="flex gap-1.5" role="group" aria-label={t('ვარსკვლავების არჩევა', 'Select rating')}>
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
@@ -255,12 +262,12 @@ export default function BookingsPage() {
                     </div>
                   </div>
                   <label className="block space-y-1 text-sm">
-                    <span>კომენტარი (არასავალდებულო)</span>
+                    <span>{t('კომენტარი (არასავალდებულო)', 'Comment (optional)')}</span>
                     <textarea
                       name="comment"
                       rows={3}
                       maxLength={1500}
-                      placeholder="გაუზიარე შთაბეჭდილება სხვა სტუმრებს…"
+                      placeholder={t('გაუზიარე შთაბეჭდილება სხვა სტუმრებს…', 'Share your stay experience with other guests…')}
                       disabled={submittingReview}
                       className="d-control"
                     />
@@ -268,7 +275,7 @@ export default function BookingsPage() {
                   {reviewError && <p role="alert" className="text-sm text-red-700">{reviewError}</p>}
                   <div className="flex flex-wrap gap-2">
                     <button type="submit" disabled={submittingReview} className="d-button">
-                      {submittingReview ? 'იგზავნება…' : 'შეფასების გაგზავნა'}
+                      {submittingReview ? t('იგზავნება…', 'Submitting…') : t('შეფასების გაგზავნა', 'Submit review')}
                     </button>
                     <button
                       type="button"
@@ -276,7 +283,7 @@ export default function BookingsPage() {
                       onClick={() => { setReviewingId(null); setReviewError('') }}
                       className="d-button d-secondary"
                     >
-                      გაუქმება
+                      {t('გაუქმება', 'Cancel')}
                     </button>
                   </div>
                 </form>
@@ -286,7 +293,7 @@ export default function BookingsPage() {
                   className="d-button d-secondary"
                   onClick={() => { setReviewingId(booking.id); setReviewRating(5); setReviewError('') }}
                 >
-                  ★ შეფასების დატოვება
+                  {t('★ შეფასების დატოვება', '★ Leave a review')}
                 </button>
               )}
             </div>

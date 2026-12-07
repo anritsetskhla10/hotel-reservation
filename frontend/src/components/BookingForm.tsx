@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { postWithCsrf } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { calculateTotal, countNights } from '../lib/bookingPricing'
+import { useI18n } from '../lib/i18nContext'
 
 export type BookingDates = {
   check_in: string
@@ -24,13 +25,6 @@ type CreatedBooking = {
   status_display: string
 }
 
-const fields = [
-  { name: 'contact_name', label: 'საკონტაქტო სახელი და გვარი', type: 'text', maxLength: 200 },
-  { name: 'contact_phone', label: 'ტელეფონი', type: 'tel', maxLength: 20 },
-  { name: 'check_in', label: 'შესვლის თარიღი', type: 'date' },
-  { name: 'check_out', label: 'გასვლის თარიღი', type: 'date' },
-] as const
-
 export default function BookingForm({
   roomId,
   pricePerNight,
@@ -39,6 +33,7 @@ export default function BookingForm({
   onBookingCreated,
 }: BookingFormProps) {
   const { user } = useAuth()
+  const { t, bookingStatusName } = useI18n()
   const [booking, setBooking] = useState<CreatedBooking | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [needsLogin, setNeedsLogin] = useState(false)
@@ -49,6 +44,13 @@ export default function BookingForm({
     ? `${user.first_name} ${user.last_name}`.trim() || user.username
     : ''
   const defaultContactPhone = user?.phone ?? ''
+
+  const fields = [
+    { name: 'contact_name', label: t('საკონტაქტო სახელი და გვარი', 'Contact full name'), type: 'text', maxLength: 200 },
+    { name: 'contact_phone', label: t('ტელეფონი', 'Phone'), type: 'tel', maxLength: 20 },
+    { name: 'check_in', label: t('შესვლის თარიღი', 'Check-in date'), type: 'date' },
+    { name: 'check_out', label: t('გასვლის თარიღი', 'Check-out date'), type: 'date' },
+  ] as const
 
   const roomQuery = new URLSearchParams()
   if (dates.check_in) roomQuery.set('check_in', dates.check_in)
@@ -68,7 +70,7 @@ export default function BookingForm({
     setError('')
 
     if (nights === 0) {
-      setError('გასვლის თარიღი შესვლაზე გვიან უნდა იყოს.')
+      setError(t('გასვლის თარიღი შესვლაზე გვიან უნდა იყოს.', 'Check-out date must be after check-in.'))
       return
     }
 
@@ -93,7 +95,7 @@ export default function BookingForm({
         }
 
         setNeedsLogin(true)
-        setError('დაჯავშნისთვის შედით ანგარიშში.')
+        setError(t('დაჯავშნისთვის შედით ანგარიშში.', 'Please sign in to submit a booking request.'))
         return
       }
 
@@ -102,12 +104,12 @@ export default function BookingForm({
           await response.json().catch(() => null)
         const message = errors && Object.values(errors).flat()[0]
 
-        setError(message || 'შეამოწმეთ დაჯავშნის მონაცემები.')
+        setError(message || t('შეამოწმეთ დაჯავშნის მონაცემები.', 'Please check your booking details.'))
         return
       }
 
       if (!response.ok) {
-        setError('ჯავშნის შექმნა ვერ მოხერხდა. სცადეთ ხელახლა.')
+        setError(t('ჯავშნის შექმნა ვერ მოხერხდა. სცადეთ ხელახლა.', 'Could not create booking. Please try again.'))
         return
       }
 
@@ -115,7 +117,7 @@ export default function BookingForm({
       setBooking(createdBooking)
       onBookingCreated()
     } catch {
-      setError('სერვერთან დაკავშირება ვერ მოხერხდა.')
+      setError(t('სერვერთან დაკავშირება ვერ მოხერხდა.', 'Could not reach the server.'))
     } finally {
       setSubmitting(false)
     }
@@ -124,20 +126,22 @@ export default function BookingForm({
   if (booking) {
     return (
       <div role="status" className="space-y-2 rounded-2xl border border-green-200 bg-white p-5">
-        <p>მოთხოვნა #{booking.id} გაიგზავნა. სტატუსი: {booking.status_display}. ჯამი {booking.total_price} ₾.</p>
+        <p>
+          {t(
+            `მოთხოვნა #${booking.id} გაიგზავნა. სტატუსი: ${booking.status_display}. ჯამი ${booking.total_price} ₾.`,
+            `Request #${booking.id} sent. Status: ${bookingStatusName('pending', booking.status_display)}. Total ${booking.total_price} ₾.`,
+          )}
+        </p>
         <Link to="/profile?tab=bookings" className="font-medium text-brand underline">
-          ჯავშნის ნახვა პროფილში
+          {t('ჯავშნის ნახვა პროფილში', 'View booking in Profile')}
         </Link>
       </div>
     )
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="d-panel space-y-4"
-    >
-      <h2 className="text-xl font-semibold">ნომრის დაჯავშნა</h2>
+    <form onSubmit={handleSubmit} className="d-panel space-y-4">
+      <h2 className="text-xl font-semibold">{t('ნომრის დაჯავშნა', 'Book this room')}</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map((field) => {
@@ -171,27 +175,29 @@ export default function BookingForm({
       </div>
 
       <section className="space-y-2 rounded-xl bg-soft p-4" aria-live="polite">
-        <h3 className="font-semibold">ფასის შეჯამება</h3>
+        <h3 className="font-semibold">{t('ფასის შეჯამება', 'Price summary')}</h3>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between gap-3">
-            <dt>ღამის ფასი</dt>
+            <dt>{t('ღამის ფასი', 'Nightly rate')}</dt>
             <dd className="tabular-nums">{pricePerNight} ₾</dd>
           </div>
           {total !== null && (
             <>
               <div className="flex justify-between gap-3">
-                <dt>ღამეების რაოდენობა</dt>
+                <dt>{t('ღამეების რაოდენობა', 'Nights')}</dt>
                 <dd className="tabular-nums">{nights}</dd>
               </div>
               <div className="flex justify-between gap-3 border-t border-stone-200 pt-2 font-semibold">
-                <dt>სავარაუდო ჯამი</dt>
+                <dt>{t('სავარაუდო ჯამი', 'Estimated total')}</dt>
                 <dd className="tabular-nums">{total} ₾</dd>
               </div>
             </>
           )}
         </dl>
         {total === null && (
-          <p className="text-sm text-stone-600">ჯამის სანახავად აირჩიეთ შესვლისა და გასვლის თარიღები.</p>
+          <p className="text-sm text-stone-600">
+            {t('ჯამის სანახავად აირჩიეთ შესვლისა და გასვლის თარიღები.', 'Select check-in and check-out dates to see the total.')}
+          </p>
         )}
       </section>
 
@@ -199,16 +205,12 @@ export default function BookingForm({
 
       {needsLogin && (
         <Link to={loginPath} className="block text-brand underline">
-          შესვლა და დაჯავშნის გაგრძელება
+          {t('შესვლა და დაჯავშნის გაგრძელება', 'Sign in to continue booking')}
         </Link>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="d-button w-full"
-      >
-        {submitting ? 'ჯავშანი იგზავნება…' : 'დაჯავშნა'}
+      <button type="submit" disabled={submitting} className="d-button w-full">
+        {submitting ? t('ჯავშანი იგზავნება…', 'Sending request…') : t('დაჯავშნა', 'Request booking')}
       </button>
     </form>
   )

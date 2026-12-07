@@ -3,15 +3,16 @@ import { Link, useSearchParams } from 'react-router'
 
 import { postWithCsrf } from '../lib/api'
 import { buildAuthPath, getRoomReturnPath } from '../lib/authNavigation'
+import { useI18n } from '../lib/i18nContext'
 
 const fields = [
-  { name: 'first_name', label: 'სახელი', type: 'text', autoComplete: 'given-name', maxLength: 150 },
-  { name: 'last_name', label: 'გვარი', type: 'text', autoComplete: 'family-name', maxLength: 150 },
-  { name: 'username', label: 'მომხმარებლის სახელი', type: 'text', autoComplete: 'username', maxLength: 150 },
-  { name: 'email', label: 'ელფოსტა', type: 'email', autoComplete: 'email', maxLength: 254 },
-  { name: 'phone', label: 'ტელეფონი', type: 'tel', autoComplete: 'tel', maxLength: 20 },
-  { name: 'password', label: 'პაროლი', type: 'password', autoComplete: 'new-password' },
-  { name: 'password_confirm', label: 'გაიმეორეთ პაროლი', type: 'password', autoComplete: 'new-password' },
+  { name: 'first_name', labelKa: 'სახელი', labelEn: 'First name', type: 'text', autoComplete: 'given-name', maxLength: 150 },
+  { name: 'last_name', labelKa: 'გვარი', labelEn: 'Last name', type: 'text', autoComplete: 'family-name', maxLength: 150 },
+  { name: 'username', labelKa: 'მომხმარებლის სახელი', labelEn: 'Username', type: 'text', autoComplete: 'username', maxLength: 150 },
+  { name: 'email', labelKa: 'ელფოსტა', labelEn: 'Email', type: 'email', autoComplete: 'email', maxLength: 254 },
+  { name: 'phone', labelKa: 'ტელეფონი', labelEn: 'Phone', type: 'tel', autoComplete: 'tel', maxLength: 20 },
+  { name: 'password', labelKa: 'პაროლი', labelEn: 'Password', type: 'password', autoComplete: 'new-password' },
+  { name: 'password_confirm', labelKa: 'გაიმეორეთ პაროლი', labelEn: 'Confirm password', type: 'password', autoComplete: 'new-password' },
 ] as const
 
 type RegistrationErrors = Record<string, string | string[]>
@@ -21,6 +22,7 @@ function errorText(value: string | string[] | undefined) {
 }
 
 export default function RegisterPage() {
+  const { t } = useI18n()
   const [searchParams] = useSearchParams()
   const returnPath = getRoomReturnPath(searchParams.get('next'))
   const loginPath = buildAuthPath('/login', returnPath)
@@ -40,7 +42,7 @@ export default function RegisterPage() {
     setError('')
 
     if (data.password !== data.password_confirm) {
-      setErrors({ password_confirm: 'პაროლები ერთმანეთს არ ემთხვევა.' })
+      setErrors({ password_confirm: t('პაროლები ერთმანეთს არ ემთხვევა.', 'Passwords do not match.') })
       return
     }
 
@@ -56,20 +58,20 @@ export default function RegisterPage() {
         if (details && Object.keys(details).length > 0) {
           setErrors(details)
         } else {
-          setError('შეამოწმეთ რეგისტრაციის მონაცემები.')
+          setError(t('შეამოწმეთ რეგისტრაციის მონაცემები.', 'Please check your registration details.'))
         }
 
         return
       }
 
       if (!response.ok) {
-        setError('რეგისტრაცია ვერ მოხერხდა. სცადეთ ხელახლა.')
+        setError(t('რეგისტრაცია ვერ მოხერხდა. სცადეთ ხელახლა.', 'Registration failed. Please try again.'))
         return
       }
 
       setRegistered(true)
     } catch {
-      setError('სერვერთან დაკავშირება ვერ მოხერხდა.')
+      setError(t('სერვერთან დაკავშირება ვერ მოხერხდა.', 'Could not connect to the server.'))
     } finally {
       setSubmitting(false)
     }
@@ -81,13 +83,17 @@ export default function RegisterPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
       <section className="d-panel space-y-5 sm:p-8">
-        <h1 className="d-title">რეგისტრაცია</h1>
+        <h1 className="d-title">{t('რეგისტრაცია', 'Sign up')}</h1>
 
         {registered ? (
           <div className="space-y-3">
-            <p role="status">ანგარიში შეიქმნა. ახლა შეგიძლიათ შეხვიდეთ.</p>
+            <p role="status">
+              {t('ანგარიში შეიქმნა. ახლა შეგიძლიათ შეხვიდეთ.', 'Account created. You can now sign in.')}
+            </p>
             <Link to={loginPath} className="font-medium text-brand underline">
-              {returnPath ? 'შესვლა და დაჯავშნის გაგრძელება' : 'შესვლის გვერდი'}
+              {returnPath
+                ? t('შესვლა და დაჯავშნის გაგრძელება', 'Sign in and continue booking')
+                : t('შესვლის გვერდი', 'Go to sign in')}
             </Link>
           </div>
         ) : (
@@ -100,7 +106,7 @@ export default function RegisterPage() {
                 return (
                   <div key={field.name} className="space-y-1">
                     <label htmlFor={field.name} className="block text-sm font-medium">
-                      {field.label}
+                      {t(field.labelKa, field.labelEn)}
                     </label>
                     <input
                       id={field.name}
@@ -127,7 +133,7 @@ export default function RegisterPage() {
             <label className="flex w-fit items-center gap-2 text-sm">
               <input type="checkbox" checked={showPassword} className="size-4 accent-brand"
                 onChange={(event) => setShowPassword(event.target.checked)} />
-              პაროლების ჩვენება
+              {t('პაროლების ჩვენება', 'Show passwords')}
             </label>
 
             {formError && (
@@ -139,13 +145,13 @@ export default function RegisterPage() {
               disabled={submitting}
               className="d-button"
             >
-              {submitting ? 'ანგარიში იქმნება…' : 'ანგარიშის შექმნა'}
+              {submitting ? t('ანგარიში იქმნება…', 'Creating account…') : t('ანგარიშის შექმნა', 'Create account')}
             </button>
 
             <p className="text-sm">
-              უკვე გაქვთ ანგარიში?{' '}
+              {t('უკვე გაქვთ ანგარიში?', 'Already have an account?')}{' '}
               <Link to={loginPath} className="font-medium text-brand underline">
-                შედით
+                {t('შედით', 'Sign in')}
               </Link>
             </p>
           </form>

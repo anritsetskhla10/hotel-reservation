@@ -5,6 +5,7 @@ import { getJson, postWithCsrf, sendWithCsrf } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import BookingCard from '../components/BookingCard'
 import { todayInTbilisi } from '../lib/bookingDates'
+import { useI18n } from '../lib/i18nContext'
 import type { AuthUser, Booking } from '../types/api'
 import BookingsPage from './BookingsPage'
 import FavoritesPage from './FavoritesPage'
@@ -13,16 +14,17 @@ import IncomingBookingsPage from './IncomingBookingsPage'
 import OwnerAnalyticsPage from './OwnerAnalyticsPage'
 
 const sections = [
-  ['', 'მიმოხილვა'],
-  ['bookings', 'ჩემი ჯავშნები'],
-  ['favorites', 'რჩეულები'],
-  ['hotels', 'ჩემი სასტუმროები'],
-  ['incoming', 'შემოსული მოთხოვნები'],
-  ['analytics', 'ანალიტიკა'],
-  ['account', 'პირადი ინფორმაცია'],
+  ['', 'მიმოხილვა', 'Overview'],
+  ['bookings', 'ჩემი ჯავშნები', 'My bookings'],
+  ['favorites', 'რჩეულები', 'Favorites'],
+  ['hotels', 'ჩემი სასტუმროები', 'My hotels'],
+  ['incoming', 'შემოსული მოთხოვნები', 'Incoming requests'],
+  ['analytics', 'ანალიტიკა', 'Analytics'],
+  ['account', 'პირადი ინფორმაცია', 'Account'],
 ] as const
 
 export default function ProfilePage() {
+  const { t } = useI18n()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { user: profile, loading, error: authError, refreshAuth, clearAuth } = useAuth()
@@ -32,7 +34,7 @@ export default function ProfilePage() {
   const [loggingOut, setLoggingOut] = useState(false)
 
   const needsLogin = !loading && !authError && !profile
-  const error = authError ? 'პროფილის ჩატვირთვა ვერ მოხერხდა.' : ''
+  const error = authError ? t('პროფილის ჩატვირთვა ვერ მოხერხდა.', 'Could not load profile.') : ''
 
   async function handleLogout() {
     if (loggingOut) return
@@ -50,7 +52,7 @@ export default function ProfilePage() {
       clearAuth()
       navigate('/login', { replace: true })
     } catch {
-      setLogoutError('გამოსვლა ვერ მოხერხდა. სცადეთ ხელახლა.')
+      setLogoutError(t('გამოსვლა ვერ მოხერხდა. სცადეთ ხელახლა.', 'Could not sign out. Please try again.'))
     } finally {
       setLoggingOut(false)
     }
@@ -64,9 +66,9 @@ export default function ProfilePage() {
     return (
       <main className="mx-auto max-w-lg px-4 py-12">
         <section className="d-panel space-y-4">
-          <h1 className="d-title">ჩემი პროფილი</h1>
-          {needsLogin ? <Link to="/login" className="d-button">შედი ანგარიშში</Link>
-            : error ? <p role="alert">{error}</p> : <p role="status">პროფილი იტვირთება…</p>}
+          <h1 className="d-title">{t('ჩემი პროფილი', 'My profile')}</h1>
+          {needsLogin ? <Link to="/login" className="d-button">{t('შედი ანგარიშში', 'Sign in')}</Link>
+            : error ? <p role="alert">{error}</p> : <p role="status">{t('პროფილი იტვირთება…', 'Loading profile…')}</p>}
         </section>
       </main>
     )
@@ -81,17 +83,17 @@ export default function ProfilePage() {
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-soft font-semibold text-brand" aria-hidden="true">{initials}</span>
           <p className="min-w-0 wrap-break-word font-semibold">{fullName}</p>
         </div>
-        <nav aria-label="პროფილის ნავიგაცია" className="grid grid-cols-2 gap-1 lg:grid-cols-1">
-          {sections.map(([key, label]) => (
+        <nav aria-label={t('პროფილის ნავიგაცია', 'Profile navigation')} className="grid grid-cols-2 gap-1 lg:grid-cols-1">
+          {sections.map(([key, labelKa, labelEn]) => (
             <Link key={key} to={key ? `/profile?tab=${key}` : '/profile'}
               aria-current={tab === key ? 'page' : undefined}
               className="flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium hover:bg-soft aria-[current=page]:bg-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand">
-              {label}
+              {t(labelKa, labelEn)}
             </Link>
           ))}
         </nav>
         <button type="button" onClick={() => void handleLogout()} disabled={loggingOut} className="d-button d-secondary w-full">
-          {loggingOut ? 'გამოსვლა მიმდინარეობს…' : 'გამოსვლა'}
+          {loggingOut ? t('გამოსვლა მიმდინარეობს…', 'Signing out…') : t('გამოსვლა', 'Sign out')}
         </button>
         {logoutError && <p role="alert" className="text-sm text-red-700">{logoutError}</p>}
       </aside>
@@ -114,6 +116,7 @@ export default function ProfilePage() {
 }
 
 function ProfileOverview({ name }: { name: string }) {
+  const { t } = useI18n()
   const [bookings, setBookings] = useState<Booking[] | null>(null)
   const [incoming, setIncoming] = useState<Booking[] | null>(null)
   const [bookingError, setBookingError] = useState(false)
@@ -138,28 +141,39 @@ function ProfileOverview({ name }: { name: string }) {
 
   return (
     <>
-      <h1 className="d-title">გამარჯობა, {name}</h1>
+      <h1 className="d-title">{t(`გამარჯობა, ${name}`, `Hello, ${name}`)}</h1>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">უახლოესი ჯავშანი</h2>
-          {bookingError ? <p role="alert" className="d-panel">ჯავშნები ვერ ჩაიტვირთა.</p>
-            : !bookings ? <p role="status" className="d-panel">ჯავშნები იტვირთება…</p>
+          <h2 className="text-lg font-semibold">{t('უახლოესი ჯავშანი', 'Next booking')}</h2>
+          {bookingError ? <p role="alert" className="d-panel">{t('ჯავშნები ვერ ჩაიტვირთა.', 'Could not load bookings.')}</p>
+            : !bookings ? <p role="status" className="d-panel">{t('ჯავშნები იტვირთება…', 'Loading bookings…')}</p>
             : nextBooking ? <BookingCard booking={nextBooking} />
-            : <p className="d-panel text-stone-600">მომავალი დადასტურებული ჯავშანი ჯერ არ გაქვს.</p>}
-          <Link to="/profile?tab=bookings" className="d-button d-secondary">ჩემი ჯავშნების ნახვა</Link>
+            : <p className="d-panel text-stone-600">{t('მომავალი დადასტურებული ჯავშანი ჯერ არ გაქვს.', 'You have no upcoming confirmed bookings yet.')}</p>}
+          <Link to="/profile?tab=bookings" className="d-button d-secondary">{t('ჩემი ჯავშნების ნახვა', 'View my bookings')}</Link>
         </section>
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">სასტუმროს მართვა</h2>
+          <h2 className="text-lg font-semibold">{t('სასტუმროს მართვა', 'Hotel management')}</h2>
           <div className="d-panel space-y-3">
-            {incomingError ? <p role="alert">შემოსული მოთხოვნები ვერ ჩაიტვირთა.</p>
-              : awaiting === undefined ? <p role="status">მოთხოვნები იტვირთება…</p>
-              : <p className="font-medium">{awaiting ? `${awaiting} მოთხოვნა ელოდება პასუხს` : 'უპასუხო მოთხოვნები არ გაქვს.'}</p>}
-            <Link to="/profile?tab=incoming" className="block text-sm font-semibold text-brand underline">შემოსული მოთხოვნების ნახვა</Link>
-            <Link to="/profile?tab=hotels" className="block text-sm font-semibold text-brand underline">ჩემი სასტუმროები</Link>
+            {incomingError ? <p role="alert">{t('შემოსული მოთხოვნები ვერ ჩაიტვირთა.', 'Could not load incoming requests.')}</p>
+              : awaiting === undefined ? <p role="status">{t('მოთხოვნები იტვირთება…', 'Loading requests…')}</p>
+              : <p className="font-medium">
+                  {awaiting
+                    ? t(`${awaiting} მოთხოვნა ელოდება პასუხს`, `${awaiting} ${awaiting === 1 ? 'request' : 'requests'} awaiting response`)
+                    : t('უპასუხო მოთხოვნები არ გაქვს.', 'No unanswered requests.')}
+                </p>}
+            <Link to="/profile?tab=incoming" className="block text-sm font-semibold text-brand underline">{t('შემოსული მოთხოვნების ნახვა', 'View incoming requests')}</Link>
+            <Link to="/profile?tab=hotels" className="block text-sm font-semibold text-brand underline">{t('ჩემი სასტუმროები', 'My hotels')}</Link>
           </div>
         </section>
       </div>
-      {pending > 0 && <p className="d-notice">{pending} შენი მოთხოვნა მოლოდინშია. <Link to="/profile?tab=bookings&status=pending" className="font-semibold text-brand underline">სტატუსის ნახვა</Link></p>}
+      {pending > 0 && (
+        <p className="d-notice">
+          {t(`${pending} შენი მოთხოვნა მოლოდინშია.`, `${pending} of your ${pending === 1 ? 'request is' : 'requests are'} pending.`)}{' '}
+          <Link to="/profile?tab=bookings&status=pending" className="font-semibold text-brand underline">
+            {t('სტატუსის ნახვა', 'View status')}
+          </Link>
+        </p>
+      )}
     </>
   )
 }
@@ -178,6 +192,7 @@ function AccountSettings({
   profile: AuthUser
   onUpdated: () => void
 }) {
+  const { t } = useI18n()
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileNotice, setProfileNotice] = useState('')
@@ -204,15 +219,15 @@ function AccountSettings({
 
       if (response.status === 400) {
         const errors: Record<string, unknown> | null = await response.json().catch(() => null)
-        setProfileError(firstErrorMessage(errors, 'შეამოწმეთ პირადი მონაცემები.'))
+        setProfileError(firstErrorMessage(errors, t('შეამოწმეთ პირადი მონაცემები.', 'Please check your personal details.')))
         return
       }
       if (!response.ok) throw new Error('Profile update failed')
 
-      setProfileNotice('პირადი ინფორმაცია განახლდა.')
+      setProfileNotice(t('პირადი ინფორმაცია განახლდა.', 'Personal information updated.'))
       onUpdated()
     } catch {
-      setProfileError('მონაცემების განახლება ვერ მოხერხდა. სცადეთ ხელახლა.')
+      setProfileError(t('მონაცემების განახლება ვერ მოხერხდა. სცადეთ ხელახლა.', 'Could not update details. Please try again.'))
     } finally {
       setSavingProfile(false)
     }
@@ -231,7 +246,7 @@ function AccountSettings({
     setPasswordNotice('')
 
     if (newPassword !== newPasswordConfirm) {
-      setPasswordError('ახალი პაროლები ერთმანეთს არ ემთხვევა.')
+      setPasswordError(t('ახალი პაროლები ერთმანეთს არ ემთხვევა.', 'New passwords do not match.'))
       return
     }
 
@@ -245,15 +260,15 @@ function AccountSettings({
 
       if (response.status === 400) {
         const errors: Record<string, unknown> | null = await response.json().catch(() => null)
-        setPasswordError(firstErrorMessage(errors, 'შეამოწმეთ პაროლის ველები.'))
+        setPasswordError(firstErrorMessage(errors, t('შეამოწმეთ პაროლის ველები.', 'Please check the password fields.')))
         return
       }
       if (!response.ok) throw new Error('Password change failed')
 
       form.reset()
-      setPasswordNotice('პაროლი წარმატებით შეიცვალა.')
+      setPasswordNotice(t('პაროლი წარმატებით შეიცვალა.', 'Password updated successfully.'))
     } catch {
-      setPasswordError('პაროლის შეცვლა ვერ მოხერხდა. სცადეთ ხელახლა.')
+      setPasswordError(t('პაროლის შეცვლა ვერ მოხერხდა. სცადეთ ხელახლა.', 'Could not change password. Please try again.'))
     } finally {
       setSavingPassword(false)
     }
@@ -261,58 +276,58 @@ function AccountSettings({
 
   return (
     <div className="space-y-5">
-      <h1 className="d-title">პირადი ინფორმაცია</h1>
+      <h1 className="d-title">{t('პირადი ინფორმაცია', 'Account settings')}</h1>
 
       <form onSubmit={handleProfileSubmit} className="d-panel space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">ანგარიშის მონაცემები</h2>
-          <p className="text-sm text-stone-600">მომხმარებელი: <strong>{profile.username}</strong></p>
+          <h2 className="text-lg font-semibold">{t('ანგარიშის მონაცემები', 'Account details')}</h2>
+          <p className="text-sm text-stone-600">{t('მომხმარებელი:', 'Username:')} <strong>{profile.username}</strong></p>
         </div>
         <fieldset disabled={savingProfile} className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm">
-            <span>სახელი</span>
+            <span>{t('სახელი', 'First name')}</span>
             <input name="first_name" maxLength={150} defaultValue={profile.first_name} required className="d-control" />
           </label>
           <label className="space-y-1 text-sm">
-            <span>გვარი</span>
+            <span>{t('გვარი', 'Last name')}</span>
             <input name="last_name" maxLength={150} defaultValue={profile.last_name} required className="d-control" />
           </label>
           <label className="space-y-1 text-sm">
-            <span>ელფოსტა</span>
+            <span>{t('ელფოსტა', 'Email')}</span>
             <input name="email" type="email" maxLength={254} defaultValue={profile.email} required className="d-control" />
           </label>
           <label className="space-y-1 text-sm">
-            <span>ტელეფონი</span>
+            <span>{t('ტელეფონი', 'Phone')}</span>
             <input name="phone" type="tel" maxLength={20} defaultValue={profile.phone} required className="d-control" />
           </label>
         </fieldset>
         {profileError && <p role="alert" className="text-sm text-red-700">{profileError}</p>}
         {profileNotice && <p role="status" className="d-notice">{profileNotice}</p>}
         <button type="submit" disabled={savingProfile} className="d-button">
-          {savingProfile ? 'ინახება…' : 'ცვლილებების შენახვა'}
+          {savingProfile ? t('ინახება…', 'Saving…') : t('ცვლილებების შენახვა', 'Save changes')}
         </button>
       </form>
 
       <form onSubmit={handlePasswordSubmit} className="d-panel space-y-4">
-        <h2 className="text-lg font-semibold">პაროლის შეცვლა</h2>
+        <h2 className="text-lg font-semibold">{t('პაროლის შეცვლა', 'Change password')}</h2>
         <fieldset disabled={savingPassword} className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm sm:col-span-2">
-            <span>მიმდინარე პაროლი</span>
+            <span>{t('მიმდინარე პაროლი', 'Current password')}</span>
             <input name="current_password" type="password" autoComplete="current-password" required className="d-control" />
           </label>
           <label className="space-y-1 text-sm">
-            <span>ახალი პაროლი</span>
+            <span>{t('ახალი პაროლი', 'New password')}</span>
             <input name="new_password" type="password" autoComplete="new-password" required className="d-control" />
           </label>
           <label className="space-y-1 text-sm">
-            <span>გაიმეორეთ ახალი პაროლი</span>
+            <span>{t('გაიმეორეთ ახალი პაროლი', 'Confirm new password')}</span>
             <input name="new_password_confirm" type="password" autoComplete="new-password" required className="d-control" />
           </label>
         </fieldset>
         {passwordError && <p role="alert" className="text-sm text-red-700">{passwordError}</p>}
         {passwordNotice && <p role="status" className="d-notice">{passwordNotice}</p>}
         <button type="submit" disabled={savingPassword} className="d-button d-secondary">
-          {savingPassword ? 'იცვლება…' : 'პაროლის განახლება'}
+          {savingPassword ? t('იცვლება…', 'Updating…') : t('პაროლის განახლება', 'Update password')}
         </button>
       </form>
     </div>

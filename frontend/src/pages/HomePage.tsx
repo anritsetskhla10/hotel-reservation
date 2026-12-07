@@ -3,48 +3,72 @@ import { Link } from 'react-router'
 
 import RoomCard from '../components/RoomCard'
 import { getJson } from '../lib/api'
+import { useI18n } from '../lib/i18nContext'
 import type { City, Room } from '../types/api'
 
 const pageWidth = 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'
 const heroPhoto = '/images/tbilisi-hero.png'
-const preferredCities = ['თბილისი', 'ბათუმი', 'ქუთაისი']
-const cityDescriptions: Record<string, string> = {
+const preferredCities = ['თბილისი', 'ბათუმი', 'ყაზბეგი', 'ქუთაისი', 'სიღნაღი', 'მესტია']
+
+const cityDescriptionsKa: Record<string, string> = {
   თბილისი: 'ძველი უბნები, ხის აივნები და გასეირნება მტკვრის გასწვრივ.',
   ბათუმი: 'სანაპირო, ბულვარი და საღამოს გასეირნება ზღვის პირას.',
   ქუთაისი: 'შიდა ეზოები, ძველი ქუჩები და სეირნობა რიონის გასწვრივ.',
+  ყაზბეგი: 'მყინვარწვერის ხედები, მთის ბილიკები და სუფთა ჰაერი.',
+  სიღნაღი: 'ალაზნის ველის პანორამა, ვენახები და კახური მასპინძლობა.',
+  მესტია: 'სვანური კოშკები, კავკასიონის მწვერვალები და მთის კულტურა.',
 }
 
-const stays = [
-  {
-    title: 'ორი სტუმრისთვის',
-    description: 'ნომრები ორი ცალკე საწოლით.',
-    to: '/rooms?room_type=twin&guests=2',
-  },
-  {
-    title: 'ოჯახთან ერთად',
-    description: 'საოჯახო ნომრები ოთხი ან მეტი სტუმრისთვის.',
-    to: '/rooms?room_type=family&guests=4',
-  },
-  {
-    title: 'რამდენიმე დღით დასვენება',
-    description: 'შეარჩიე მოგზაურობის დღეები და ნახე, რომელი ნომრებია თავისუფალი.',
-    to: '/rooms',
-  },
-]
-
-const bookingSteps = [
-  { title: 'შეარჩიე ნომერი', description: 'შეადარე ფოტოები, ღამის ფასი და ტევადობა.' },
-  { title: 'მონიშნე თარიღები', description: 'კალენდარში აირჩიე შესვლისა და გასვლის დღეები და ნახე სავარაუდო ჯამი.' },
-  { title: 'გაგზავნე მოთხოვნა', description: 'სასტუმროს პასუხს პროფილში, „ჩემს ჯავშნებში“ ნახავ.' },
-]
+const cityDescriptionsEn: Record<string, string> = {
+  თბილისი: 'Historic quarters, carved wooden balconies, and walks along the Mtkvari.',
+  ბათუმი: 'Black Sea coastline, palm-lined boulevard, and seaside sunsets.',
+  ქუთაისი: 'Quiet green courtyards, ancient streets, and strolls by the Rioni.',
+  ყაზბეგი: 'Views of Mount Kazbek, alpine hiking trails, and crisp mountain air.',
+  სიღნაღი: 'Alazani Valley panoramas, hilltop walls, and Kakhetian hospitality.',
+  მესტია: 'Medieval Svan stone towers, high Caucasus peaks, and alpine culture.',
+}
 
 const textLink =
   'inline-flex min-h-11 items-center gap-2 font-semibold text-brand underline underline-offset-4 hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand'
 
 export default function HomePage() {
+  const { locale, t, cityName } = useI18n()
   const [cities, setCities] = useState<City[]>([])
   const [rooms, setRooms] = useState<Room[] | null>(null)
   const [roomsError, setRoomsError] = useState(false)
+
+  const stays = [
+    {
+      title: t('ორი სტუმრისთვის', 'For two guests'),
+      description: t('ნომრები ორი ცალკე საწოლით ან ორმაგი საწოლით.', 'Bright twin and double rooms ideal for couples or friends.'),
+      to: '/rooms?room_type=twin&guests=2',
+    },
+    {
+      title: t('ოჯახთან ერთად', 'Family getaways'),
+      description: t('საოჯახო ნომრები ოთხი ან მეტი სტუმრისთვის.', 'Spacious family rooms for four or more guests.'),
+      to: '/rooms?room_type=family&guests=4',
+    },
+    {
+      title: t('რამდენიმე დღით დასვენება', 'Search by dates'),
+      description: t('შეარჩიე მოგზაურობის დღეები და ნახე, რომელი ნომრებია თავისუფალი.', 'Pick your travel dates and see available rooms instantly.'),
+      to: '/rooms',
+    },
+  ]
+
+  const bookingSteps = [
+    {
+      title: t('შეარჩიე ნომერი', 'Choose a room'),
+      description: t('შეადარე ფოტოები, შეფასებები, ღამის ფასი და კეთილმოწყობა.', 'Compare photos, verified ratings, nightly prices, and amenities.'),
+    },
+    {
+      title: t('მონიშნე თარიღები', 'Pick your dates'),
+      description: t('კალენდარში აირჩიე შესვლისა და გასვლის დღეები და ნახე სავარაუდო ჯამი.', 'Select check-in and check-out on the live calendar and review the exact total.'),
+    },
+    {
+      title: t('გაგზავნე მოთხოვნა', 'Send your request'),
+      description: t('სასტუმროს პასუხს პროფილში, „ჩემს ჯავშნებში“ ნახავ.', 'Track owner confirmation anytime inside Profile → My Bookings.'),
+    },
+  ]
 
   useEffect(() => {
     const controller = new AbortController()
@@ -61,10 +85,11 @@ export default function HomePage() {
     return () => controller.abort()
   }, [])
 
+  const cityDescriptions = locale === 'en' ? cityDescriptionsEn : cityDescriptionsKa
   const destinations = [
     ...preferredCities.flatMap((name) => cities.find((city) => city.name === name) ?? []),
     ...cities.filter((city) => !preferredCities.includes(city.name)),
-  ].slice(0, 3)
+  ].slice(0, 6)
 
   return (
     <main className="bg-canvas">
@@ -75,23 +100,33 @@ export default function HomePage() {
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#10251df5,#10251d75_65%,#10251d35)] sm:bg-[linear-gradient(90deg,#10251deb,#10251d8c_65%,#10251d24)]" />
           <div className="space-y-4 p-6 text-white sm:p-10 lg:p-14">
             <h1 id="home-title" className="max-w-2xl text-[clamp(2.5rem,6vw,4.75rem)] font-semibold leading-[1.1] tracking-tight">
-              სად გინდა დარჩე?
+              {t('სად გინდა დარჩე?', 'Where would you like to stay?')}
             </h1>
             <p className="max-w-lg leading-relaxed sm:text-lg">
-              შეარჩიე სასტუმრო საქართველოში, ნახე თავისუფალი თარიღები და გაგზავნე ჯავშნის მოთხოვნა.
+              {t(
+                'შეარჩიე სასტუმრო საქართველოში, ნახე თავისუფალი თარიღები და გაგზავნე ჯავშნის მოთხოვნა.',
+                'Discover boutique hotels across Georgia, check live availability calendars, and send booking requests directly.',
+              )}
             </p>
-            <Link to="/hotels" className="d-button d-secondary focus-visible:outline-white">
-              სასტუმროების ძებნა <span aria-hidden="true">→</span>
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/hotels" className="d-button d-secondary focus-visible:outline-white">
+                {t('სასტუმროების ძებნა', 'Browse hotels')} <span aria-hidden="true">→</span>
+              </Link>
+              <Link to="/rooms" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20">
+                {t('ნომრები თარიღებით', 'Search rooms by dates')}
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="destinations-title" className={`${pageWidth} space-y-5 pb-10 sm:pb-14`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-stone-200 pt-6">
-          <h2 id="destinations-title" className="text-2xl font-semibold sm:text-3xl">სად წავიდეთ?</h2>
+          <h2 id="destinations-title" className="text-2xl font-semibold sm:text-3xl">
+            {t('სად წავიდეთ?', 'Popular destinations')}
+          </h2>
           <Link to="/hotels" className={`${textLink} text-sm`}>
-            სასტუმროები ყველა ქალაქში <span aria-hidden="true">→</span>
+            {t('სასტუმროები ყველა ქალაქში', 'Hotels in all cities')} <span aria-hidden="true">→</span>
           </Link>
         </div>
         {destinations.length > 0 && (
@@ -110,10 +145,10 @@ export default function HomePage() {
                     )}
                     <div className="flex flex-1 items-start justify-between gap-3 p-4 sm:p-5">
                       <div>
-                        <h3 className="text-lg font-semibold">{city.name}</h3>
+                        <h3 className="text-lg font-semibold">{cityName(city.name)}</h3>
                         {city.hotels_count !== undefined && city.hotels_count > 0 && (
                           <p className="mt-0.5 text-xs font-medium text-brand">
-                            {city.hotels_count} სასტუმრო
+                            {city.hotels_count} {t('სასტუმრო', city.hotels_count === 1 ? 'hotel' : 'hotels')}
                           </p>
                         )}
                         {cityDescriptions[city.name] && (
@@ -132,7 +167,9 @@ export default function HomePage() {
 
       <section aria-labelledby="stays-title" className="border-y border-[#dce5db] bg-[#edf1ec]">
         <div className={`${pageWidth} py-8 sm:py-11`}>
-          <h2 id="stays-title" className="text-2xl font-semibold sm:text-3xl">შეარჩიე ნომერი მოგზაურობისთვის</h2>
+          <h2 id="stays-title" className="text-2xl font-semibold sm:text-3xl">
+            {t('შეარჩიე ნომერი მოგზაურობისთვის', 'Find a stay that fits your trip')}
+          </h2>
           <ul className="mt-5 grid gap-4 sm:grid-cols-3">
             {stays.map((stay) => (
               <li key={stay.title}>
@@ -151,13 +188,17 @@ export default function HomePage() {
 
       <section aria-labelledby="featured-title" className={`${pageWidth} space-y-5 py-9 sm:py-12`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="featured-title" className="text-2xl font-semibold sm:text-3xl">გამორჩეული ნომრები</h2>
-          <Link to="/rooms?is_featured=true" className={`${textLink} text-sm`}>ყველა გამორჩეული ნომერი</Link>
+          <h2 id="featured-title" className="text-2xl font-semibold sm:text-3xl">
+            {t('გამორჩეული ნომრები', 'Featured rooms')}
+          </h2>
+          <Link to="/rooms?is_featured=true" className={`${textLink} text-sm`}>
+            {t('ყველა გამორჩეული ნომერი', 'All featured rooms')}
+          </Link>
         </div>
 
-        {roomsError && <p role="alert">გამორჩეული ნომრების ჩატვირთვა ვერ მოხერხდა.</p>}
-        {!roomsError && rooms === null && <p role="status">ნომრები იტვირთება…</p>}
-        {rooms?.length === 0 && <p>გამორჩეული ნომრები ჯერ არ არის.</p>}
+        {roomsError && <p role="alert">{t('გამორჩეული ნომრების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load featured rooms.')}</p>}
+        {!roomsError && rooms === null && <p role="status">{t('ნომრები იტვირთება…', 'Loading rooms…')}</p>}
+        {rooms?.length === 0 && <p>{t('გამორჩეული ნომრები ჯერ არ არის.', 'No featured rooms yet.')}</p>}
 
         {rooms && rooms.length > 0 && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -169,8 +210,10 @@ export default function HomePage() {
       <section aria-labelledby="booking-guide" className="border-y border-stone-200 bg-white">
         <div className={`${pageWidth} py-8 sm:py-11`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id="booking-guide" className="text-2xl font-semibold sm:text-3xl">როგორ დავჯავშნო?</h2>
-            <Link to="/help" className={`${textLink} text-sm`}>ხშირი კითხვები</Link>
+            <h2 id="booking-guide" className="text-2xl font-semibold sm:text-3xl">
+              {t('როგორ დავჯავშნო?', 'How booking works')}
+            </h2>
+            <Link to="/help" className={`${textLink} text-sm`}>{t('ხშირი კითხვები', 'FAQ')}</Link>
           </div>
           <ol className="mt-4 grid gap-5 sm:grid-cols-3">
             {bookingSteps.map((step, index) => (
@@ -189,13 +232,16 @@ export default function HomePage() {
       <section aria-labelledby="host-title" className={`${pageWidth} py-9 sm:py-12`}>
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[#1c352a] p-5 text-white sm:p-8">
           <div>
-            <h2 id="host-title" className="text-2xl font-semibold">გაქვს სასტუმრო?</h2>
+            <h2 id="host-title" className="text-2xl font-semibold">{t('გაქვს სასტუმრო?', 'Own a hotel or guesthouse?')}</h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-stone-100">
-              დაამატე სასტუმრო და ნომრები. ფოტოებსა და შემოსულ ჯავშნებს პროფილიდან მართავ.
+              {t(
+                'დაამატე სასტუმრო და ნომრები. ფოტოებს, შემოსულ ჯავშნებსა და ანალიტიკას პროფილიდან მართავ.',
+                'List your property and rooms. Manage photos, incoming booking requests, and revenue analytics directly from your profile.',
+              )}
             </p>
           </div>
           <Link to="/profile?tab=hotels" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            ჩემი სასტუმროები <span aria-hidden="true">→</span>
+            {t('ჩემი სასტუმროები', 'My hotels')} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>

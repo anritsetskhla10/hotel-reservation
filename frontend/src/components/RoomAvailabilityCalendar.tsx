@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { getJson } from '../lib/api'
+import { useI18n } from '../lib/i18nContext'
 
 type Availability = {
   today: string
@@ -27,12 +28,19 @@ type CalendarDaysProps = CalendarProps & {
   end: string
 }
 
-const weekdays = ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვი']
+const weekdaysKa = ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვი']
+const weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 const checkInStyle = 'bg-emerald-800 text-white'
 const checkOutStyle = 'bg-indigo-700 text-white'
 
-const monthFormatter = new Intl.DateTimeFormat('ka-GE', {
+const monthFormatterKa = new Intl.DateTimeFormat('ka-GE', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+const monthFormatterEn = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
@@ -66,6 +74,7 @@ function CalendarDays({
   checkingRange,
   onSelectDate,
 }: CalendarDaysProps) {
+  const { locale, t } = useI18n()
   const [availability, setAvailability] = useState<Availability | null>(null)
   const [error, setError] = useState('')
 
@@ -82,16 +91,23 @@ function CalendarDays({
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setError('ხელმისაწვდომობის ჩატვირთვა ვერ მოხერხდა.')
+          setError('load-failed')
         }
       })
 
     return () => controller.abort()
   }, [roomId, start, end])
 
-  if (error) return <p role="alert" className="text-red-700">{error}</p>
-  if (!availability) return <p role="status">კალენდარი იტვირთება…</p>
+  if (error) {
+    return (
+      <p role="alert" className="text-red-700">
+        {t('ხელმისაწვდომობის ჩატვირთვა ვერ მოხერხდა.', 'Failed to load availability.')}
+      </p>
+    )
+  }
+  if (!availability) return <p role="status">{t('კალენდარი იტვირთება…', 'Loading calendar…')}</p>
 
+  const weekdays = locale === 'en' ? weekdaysEn : weekdaysKa
   const firstDay = new Date(`${start}T00:00:00Z`)
   const offset = (firstDay.getUTCDay() + 6) % 7
   const year = firstDay.getUTCFullYear()
@@ -121,7 +137,11 @@ function CalendarDays({
         const isCheckoutCandidate = selectingCheckout && date > checkIn
         const isCheckIn = canSelect && !isPast && date === checkIn
         const isCheckOut = canSelect && !isPast && date === checkOut && !isCheckIn
-        const endpoint = isCheckIn ? 'შესვლა' : isCheckOut ? 'გასვლა' : ''
+        const endpoint = isCheckIn
+          ? t('შესვლა', 'In')
+          : isCheckOut
+            ? t('გასვლა', 'Out')
+            : ''
         const inRange = canSelect && Boolean(
           checkIn && checkOut && date > checkIn && date < checkOut,
         )
@@ -147,8 +167,8 @@ function CalendarDays({
               key={date}
               type="button"
               aria-label={endpoint
-                ? `${date} — არჩეული თარიღი, ${endpoint}`
-                : `${date} — ${isCheckoutCandidate ? 'გასვლის' : 'შესვლის'} თარიღად არჩევა${isBooked ? ', ღამე დაკავებულია' : ''}`}
+                ? `${date} — ${t('არჩეული თარიღი', 'Selected date')}, ${endpoint}`
+                : `${date} — ${isCheckoutCandidate ? t('გასვლის თარიღად არჩევა', 'Select as check-out') : t('შესვლის თარიღად არჩევა', 'Select as check-in')}${isBooked ? t(', ღამე დაკავებულია', ', night booked') : ''}`}
               aria-pressed={Boolean(endpoint)}
               disabled={checkingRange}
               onClick={() => onSelectDate(date)}
@@ -160,12 +180,12 @@ function CalendarDays({
         }
 
         const status = isPast
-          ? { label: 'გასული დღე', color: 'bg-stone-100 text-stone-600' }
+          ? { label: t('გასული დღე', 'Past day'), color: 'bg-stone-100 text-stone-600' }
           : endpoint
-            ? { label: 'არჩეული თარიღი', color }
+            ? { label: t('არჩეული თარიღი', 'Selected date'), color }
             : isBooked
-              ? { label: 'დაკავებულია', color: 'bg-red-100 text-red-800 line-through' }
-              : { label: 'თავისუფალია', color: 'bg-emerald-100 text-emerald-900' }
+              ? { label: t('დაკავებულია', 'Booked'), color: 'bg-red-100 text-red-800 line-through' }
+              : { label: t('თავისუფალია', 'Available'), color: 'bg-emerald-100 text-emerald-900' }
 
         return (
           <div
@@ -190,6 +210,7 @@ export default function RoomAvailabilityCalendar({
   checkingRange,
   onSelectDate,
 }: CalendarProps) {
+  const { locale, t } = useI18n()
   const [{ year, month }, setMonth] = useState(() => {
     if (!checkIn) return currentMonth()
     const initial = new Date(`${checkIn}T00:00:00Z`)
@@ -198,6 +219,7 @@ export default function RoomAvailabilityCalendar({
   const firstDay = new Date(Date.UTC(year, month, 1))
   const start = dateKey(firstDay)
   const end = dateKey(new Date(Date.UTC(year, month + 1, 1)))
+  const monthFormatter = locale === 'en' ? monthFormatterEn : monthFormatterKa
 
   function moveMonth(direction: number) {
     setMonth((current) => {
@@ -212,17 +234,17 @@ export default function RoomAvailabilityCalendar({
 
   return (
     <section className="d-panel space-y-4">
-      <h2 className="text-xl font-semibold">თავისუფალი ღამეები</h2>
+      <h2 className="text-xl font-semibold">{t('თავისუფალი ღამეები', 'Available nights')}</h2>
 
       {!bookingCreated && !readOnly && (
         <dl className="grid grid-cols-2 gap-2 text-sm" aria-live="polite">
           <div className={`rounded-lg px-2 py-2 sm:px-3 ${checkIn ? checkInStyle : 'bg-stone-100 text-stone-700'}`}>
-            <dt className="font-semibold">შესვლა</dt>
-            <dd>{checkIn || 'აირჩიეთ თარიღი'}</dd>
+            <dt className="font-semibold">{t('შესვლა', 'Check-in')}</dt>
+            <dd>{checkIn || t('აირჩიეთ თარიღი', 'Select date')}</dd>
           </div>
           <div className={`rounded-lg px-2 py-2 sm:px-3 ${checkOut ? checkOutStyle : 'bg-stone-100 text-stone-700'}`}>
-            <dt className="font-semibold">გასვლა</dt>
-            <dd>{checkOut || 'აირჩიეთ თარიღი'}</dd>
+            <dt className="font-semibold">{t('გასვლა', 'Check-out')}</dt>
+            <dd>{checkOut || t('აირჩიეთ თარიღი', 'Select date')}</dd>
           </div>
         </dl>
       )}
@@ -230,7 +252,7 @@ export default function RoomAvailabilityCalendar({
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          aria-label="წინა თვე"
+          aria-label={t('წინა თვე', 'Previous month')}
           onClick={() => moveMonth(-1)}
           className="d-button d-secondary min-w-11"
         >
@@ -243,7 +265,7 @@ export default function RoomAvailabilityCalendar({
 
         <button
           type="button"
-          aria-label="შემდეგი თვე"
+          aria-label={t('შემდეგი თვე', 'Next month')}
           onClick={() => moveMonth(1)}
           className="d-button d-secondary min-w-11"
         >
@@ -264,33 +286,33 @@ export default function RoomAvailabilityCalendar({
         onSelectDate={onSelectDate}
       />
 
-      <ul aria-label="კალენდრის ფერების მნიშვნელობა" className="flex flex-wrap gap-2 text-xs sm:text-sm">
+      <ul aria-label={t('კალენდრის ფერების მნიშვნელობა', 'Calendar legend')} className="flex flex-wrap gap-2 text-xs sm:text-sm">
         {!bookingCreated && !readOnly && (
           <>
-            <li className={`rounded-md px-2 py-1 ${checkInStyle}`}>შესვლის დღე</li>
-            <li className={`rounded-md px-2 py-1 ${checkOutStyle}`}>გასვლის დღე</li>
+            <li className={`rounded-md px-2 py-1 ${checkInStyle}`}>{t('შესვლის დღე', 'Check-in')}</li>
+            <li className={`rounded-md px-2 py-1 ${checkOutStyle}`}>{t('გასვლის დღე', 'Check-out')}</li>
           </>
         )}
         <li className="rounded-md bg-emerald-100 px-2 py-1 text-emerald-900">
-          თავისუფალია
+          {t('თავისუფალია', 'Available')}
         </li>
         <li className="rounded-md bg-red-100 px-2 py-1 text-red-800">
-          დაკავებულია
+          {t('დაკავებულია', 'Booked')}
         </li>
         <li className="rounded-md bg-stone-100 px-2 py-1 text-stone-600">
-          გასული დღე
+          {t('გასული დღე', 'Past')}
         </li>
       </ul>
 
       {!bookingCreated && !readOnly && (
         <p role="status" className="text-sm text-stone-600">
           {checkingRange
-            ? 'არჩეული პერიოდი მოწმდება…'
+            ? t('არჩეული პერიოდი მოწმდება…', 'Checking selected dates…')
             : !checkIn
-              ? 'აირჩიეთ შესვლის თარიღი.'
+              ? t('აირჩიეთ შესვლის თარიღი.', 'Select a check-in date.')
               : !checkOut
-                ? 'აირჩიეთ გასვლის თარიღი.'
-                : 'პერიოდის შესაცვლელად აირჩიეთ ახალი შესვლის თარიღი.'}
+                ? t('აირჩიეთ გასვლის თარიღი.', 'Select a check-out date.')
+                : t('პერიოდის შესაცვლელად აირჩიეთ ახალი შესვლის თარიღი.', 'Click a new check-in date to change your stay.')}
         </p>
       )}
     </section>

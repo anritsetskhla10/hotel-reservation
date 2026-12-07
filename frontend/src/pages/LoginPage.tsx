@@ -4,10 +4,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { postWithCsrf } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { buildAuthPath, getRoomReturnPath } from '../lib/authNavigation'
+import { useI18n } from '../lib/i18nContext'
 
 const inputClass = 'd-control'
 
 export default function LoginPage() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const { refreshAuth } = useAuth()
   const [searchParams] = useSearchParams()
@@ -33,7 +35,7 @@ export default function LoginPage() {
       })
 
       if (response.status === 400) {
-        setError('შეამოწმეთ მომხმარებლის სახელი და პაროლი.')
+        setError(t('შეამოწმეთ მომხმარებლის სახელი და პაროლი.', 'Check your username and password.'))
         return
       }
 
@@ -48,14 +50,14 @@ export default function LoginPage() {
       }
 
       if (!response.ok) {
-        setError('შესვლა ვერ მოხერხდა. სცადეთ ხელახლა.')
+        setError(t('შესვლა ვერ მოხერხდა. სცადეთ ხელახლა.', 'Sign in failed. Please try again.'))
         return
       }
 
       await refreshAuth()
       navigate(returnPath ?? '/profile', { replace: true })
     } catch {
-      setError('სერვერთან დაკავშირება ვერ მოხერხდა.')
+      setError(t('სერვერთან დაკავშირება ვერ მოხერხდა.', 'Could not connect to the server.'))
     } finally {
       setSubmitting(false)
     }
@@ -67,10 +69,10 @@ export default function LoginPage() {
         onSubmit={handleSubmit}
         className="d-panel space-y-4 sm:p-7"
       >
-        <h1 className="d-title">შესვლა</h1>
+        <h1 className="d-title">{t('შესვლა', 'Sign in')}</h1>
 
         <label className="block space-y-1">
-          <span>მომხმარებლის სახელი</span>
+          <span>{t('მომხმარებლის სახელი', 'Username')}</span>
           <input
             name="username"
             autoComplete="username"
@@ -81,7 +83,7 @@ export default function LoginPage() {
         </label>
 
         <label className="block space-y-1">
-          <span>პაროლი</span>
+          <span>{t('პაროლი', 'Password')}</span>
           <input
             name="password"
             type={showPassword ? 'text' : 'password'}
@@ -95,7 +97,7 @@ export default function LoginPage() {
         <label className="flex w-fit items-center gap-2 text-sm">
           <input type="checkbox" checked={showPassword} className="size-4 accent-brand"
             onChange={(event) => setShowPassword(event.target.checked)} />
-          პაროლის ჩვენება
+          {t('პაროლის ჩვენება', 'Show password')}
         </label>
 
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -105,13 +107,13 @@ export default function LoginPage() {
           disabled={submitting}
           className="d-button w-full"
         >
-          {submitting ? 'მიმდინარეობს შესვლა…' : 'შესვლა'}
+          {submitting ? t('მიმდინარეობს შესვლა…', 'Signing in…') : t('შესვლა', 'Sign in')}
         </button>
 
         <p className="text-sm">
-          ჯერ არ გაქვთ ანგარიში?{' '}
+          {t('ჯერ არ გაქვთ ანგარიში?', "Don't have an account yet?")}{' '}
           <Link to={registerPath} className="font-medium text-brand underline">
-            დარეგისტრირდით
+            {t('დარეგისტრირდით', 'Sign up')}
           </Link>
         </p>
       </form>

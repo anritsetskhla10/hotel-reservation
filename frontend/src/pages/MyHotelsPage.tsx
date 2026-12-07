@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { getJson, postWithCsrf, sendWithCsrf } from '../lib/api'
+import { useI18n } from '../lib/i18nContext'
 import type { Amenity, City } from '../types/api'
 import MyHotelRooms from './MyHotelRooms'
 import OwnerGallery from '../components/OwnerGallery'
@@ -22,15 +23,9 @@ type MyHotel = {
 
 const endpoint = '/api/my/hotels/'
 const inputClass = 'd-control'
-const fieldLabels: Record<string, string> = {
-  name: 'სახელი',
-  city: 'ქალაქი',
-  address: 'მისამართი',
-  description: 'აღწერა',
-  photo: 'მთავარი ფოტო',
-}
 
 export default function MyHotelsPage() {
+  const { t, cityName } = useI18n()
   const [params, setParams] = useSearchParams()
   const hotelId = params.get('hotel')
   const adding = params.get('action') === 'new'
@@ -38,7 +33,7 @@ export default function MyHotelsPage() {
   const [hotels, setHotels] = useState<MyHotel[] | null>(null)
   const [cities, setCities] = useState<City[]>([])
   const [amenities, setAmenities] = useState<Amenity[]>([])
-  const [loadError, setLoadError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
   const [notice, setNotice] = useState<{ hotelId: number; message: string } | null>(null)
 
   useEffect(() => {
@@ -57,7 +52,7 @@ export default function MyHotelsPage() {
         setAmenities(amenityList)
       })
       .catch(() => {
-        if (!signal.aborted) setLoadError('სასტუმროებისა და ქალაქების ჩატვირთვა ვერ მოხერხდა.')
+        if (!signal.aborted) setLoadFailed(true)
       })
 
     return () => controller.abort()
@@ -78,22 +73,28 @@ export default function MyHotelsPage() {
     setNotice({
       hotelId: hotel.id,
       message: !editing
-        ? 'განაცხადი გაიგზავნა. სასტუმრო განხილვის მოლოდინშია.'
+        ? t('განაცხადი გაიგზავნა. სასტუმრო განხილვის მოლოდინშია.', 'Submission received. Your hotel is pending review.')
         : returnedToPending
-          ? 'სასტუმროს ცვლილებები შენახულია. სასტუმრო დაბრუნდა განხილვის მოლოდინში.'
-          : 'სასტუმროს ცვლილებები შენახულია.',
+          ? t('სასტუმროს ცვლილებები შენახულია. სასტუმრო დაბრუნდა განხილვის მოლოდინში.', 'Hotel changes saved. The hotel has returned to pending review.')
+          : t('სასტუმროს ცვლილებები შენახულია.', 'Hotel changes saved.'),
     })
     if (!editing) setParams({ tab: 'hotels', hotel: String(hotel.id) })
   }
 
-  if (loadError) return <p role="alert" className="d-panel">{loadError}</p>
-  if (!hotels) return <p role="status" className="d-panel">სასტუმროები იტვირთება…</p>
+  if (loadFailed) {
+    return (
+      <p role="alert" className="d-panel">
+        {t('სასტუმროებისა და ქალაქების ჩატვირთვა ვერ მოხერხდა.', 'Could not load hotels and cities.')}
+      </p>
+    )
+  }
+  if (!hotels) return <p role="status" className="d-panel">{t('სასტუმროები იტვირთება…', 'Loading hotels…')}</p>
 
   if (adding) {
     return (
       <section className="space-y-4">
-        <Link to={listPath} className="text-sm font-semibold text-brand underline">← ჩემი სასტუმროები</Link>
-        <h1 className="d-title">სასტუმროს დამატება</h1>
+        <Link to={listPath} className="text-sm font-semibold text-brand underline">← {t('ჩემი სასტუმროები', 'My hotels')}</Link>
+        <h1 className="d-title">{t('სასტუმროს დამატება', 'Add a hotel')}</h1>
         <HotelForm cities={cities} amenities={amenities} onSaved={(hotel) => saveHotel(hotel, false)} />
       </section>
     )
@@ -101,15 +102,19 @@ export default function MyHotelsPage() {
 
   if (selectedHotel) {
     const hotelPath = listPath + '&hotel=' + selectedHotel.id
-    const sections = [['info', 'ინფორმაცია'], ['rooms', 'ნომრები'], ['photos', 'ფოტოები']]
+    const sections = [
+      ['info', t('ინფორმაცია', 'Info')],
+      ['rooms', t('ნომრები', 'Rooms')],
+      ['photos', t('ფოტოები', 'Photos')],
+    ]
     return (
       <section className="space-y-4">
-        <Link to={listPath} className="text-sm font-semibold text-brand underline">← ჩემი სასტუმროები</Link>
+        <Link to={listPath} className="text-sm font-semibold text-brand underline">← {t('ჩემი სასტუმროები', 'My hotels')}</Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="d-title">{selectedHotel.name}</h1>
           <HotelState hotel={selectedHotel} />
         </div>
-        <nav aria-label="სასტუმროს მართვის განყოფილებები" className="flex flex-wrap gap-2">
+        <nav aria-label={t('სასტუმროს მართვის განყოფილებები', 'Hotel management sections')} className="flex flex-wrap gap-2">
           {sections.map(([key, label]) => (
             <Link key={key} to={key === 'info' ? hotelPath : hotelPath + '&manage=' + key}
               aria-current={(view === key || (key === 'info' && !sections.some(([section]) => section === view))) ? 'page' : undefined}
@@ -129,11 +134,11 @@ export default function MyHotelsPage() {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="d-title">ჩემი სასტუმროები</h1>
-        <Link to={addPath} className="d-button">სასტუმროს დამატება</Link>
+        <h1 className="d-title">{t('ჩემი სასტუმროები', 'My hotels')}</h1>
+        <Link to={addPath} className="d-button">{t('სასტუმროს დამატება', 'Add a hotel')}</Link>
       </div>
-      {hotelId && <p role="alert" className="d-panel">სასტუმრო ვერ მოიძებნა.</p>}
-      {hotels.length === 0 && <p className="d-panel text-stone-600">სასტუმრო ჯერ არ გაქვს დამატებული.</p>}
+      {hotelId && <p role="alert" className="d-panel">{t('სასტუმრო ვერ მოიძებნა.', 'Hotel not found.')}</p>}
+      {hotels.length === 0 && <p className="d-panel text-stone-600">{t('სასტუმრო ჯერ არ გაქვს დამატებული.', 'You have not listed any hotels yet.')}</p>}
       {hotels.map((hotel) => (
         <article key={hotel.id} className="d-panel grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
           {hotel.photo ? <img src={hotel.photo} alt="" loading="lazy" className="h-28 w-full rounded-lg object-cover" />
@@ -143,8 +148,8 @@ export default function MyHotelsPage() {
               <h2 className="text-lg font-semibold">{hotel.name}</h2>
               <HotelState hotel={hotel} />
             </div>
-            <p className="text-sm text-stone-600">{hotel.city_name} · {hotel.address}</p>
-            <Link to={listPath + '&hotel=' + hotel.id} className="d-button d-secondary">სასტუმროს მართვა</Link>
+            <p className="text-sm text-stone-600">{cityName(hotel.city_name)} · {hotel.address}</p>
+            <Link to={listPath + '&hotel=' + hotel.id} className="d-button d-secondary">{t('სასტუმროს მართვა', 'Manage hotel')}</Link>
           </div>
         </article>
       ))}
@@ -153,9 +158,11 @@ export default function MyHotelsPage() {
 }
 
 function HotelState({ hotel }: { hotel: MyHotel }) {
+  const { t, hotelStatusName } = useI18n()
   return (
     <span className={`rounded-md px-2 py-1 text-xs font-semibold ${hotel.publication_status === 'pending' ? 'bg-amber-100 text-amber-900' : 'bg-soft text-brand'}`}>
-      {hotel.publication_status_display}{!hotel.is_active && ' · გამორთულია'}
+      {hotelStatusName(hotel.publication_status, hotel.publication_status_display)}
+      {!hotel.is_active && t(' · გამორთულია', ' · Paused')}
     </span>
   )
 }
@@ -166,8 +173,17 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
   hotel?: MyHotel
   onSaved: (hotel: MyHotel) => void
 }) {
+  const { t, cityName, amenityName } = useI18n()
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const fieldLabels: Record<string, string> = {
+    name: t('სახელი', 'Name'),
+    city: t('ქალაქი', 'City'),
+    address: t('მისამართი', 'Address'),
+    description: t('აღწერა', 'Description'),
+    photo: t('მთავარი ფოტო', 'Cover photo'),
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -203,12 +219,12 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
           [value].flat().filter((message): message is string => typeof message === 'string')
             .map((message) => fieldLabels[field] ? `${fieldLabels[field]} — ${message}` : message),
         )
-        setSubmitError(messages.join(' ') || 'შეამოწმეთ სასტუმროს მონაცემები.')
+        setSubmitError(messages.join(' ') || t('შეამოწმეთ სასტუმროს მონაცემები.', 'Please check the hotel details.'))
         return
       }
 
       if (response.status === 401 || response.status === 403) {
-        setSubmitError('მონაცემების შესანახად განაახლეთ გვერდი და შეამოწმეთ შესვლა.')
+        setSubmitError(t('მონაცემების შესანახად განაახლეთ გვერდი და შეამოწმეთ შესვლა.', 'Please refresh the page and confirm you are signed in.'))
         return
       }
 
@@ -218,7 +234,7 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
       if (!hotel) form.reset()
       onSaved(saved)
     } catch {
-      setSubmitError('სასტუმროს შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.')
+      setSubmitError(t('სასტუმროს შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.', 'Could not save hotel. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -227,42 +243,49 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
   return (
       <form onSubmit={handleSubmit} encType="multipart/form-data"
         className="d-panel space-y-4">
-        <h3 className="text-lg font-semibold">{hotel ? 'სასტუმროს რედაქტირება' : 'სასტუმროს დამატება'}</h3>
-        {!hotel && <p className="text-sm text-stone-600">სასტუმრო გამოჩნდება საჯარო სიაში ადმინისტრატორის დამტკიცების შემდეგ.</p>}
-        {hotel?.publication_status === 'published' && (
+        <h3 className="text-lg font-semibold">{hotel ? t('სასტუმროს რედაქტირება', 'Edit hotel') : t('სასტუმროს დამატება', 'Add a hotel')}</h3>
+        {!hotel && (
           <p className="text-sm text-stone-600">
-            მონაცემების ან ფოტოს შეცვლისას სასტუმრო ხელახლა გადავა განხილვის მოლოდინში. დროებით გამორთვა სტატუსს არ ცვლის.
+            {t('სასტუმრო გამოჩნდება საჯარო სიაში ადმინისტრატორის დამტკიცების შემდეგ.', 'Your hotel will appear in the public catalog once approved by a moderator.')}
           </p>
         )}
-        {cities.length === 0 && <p role="status">სიაში ქალაქები ჯერ არ არის.</p>}
+        {hotel?.publication_status === 'published' && (
+          <p className="text-sm text-stone-600">
+            {t(
+              'მონაცემების ან ფოტოს შეცვლისას სასტუმრო ხელახლა გადავა განხილვის მოლოდინში. დროებით გამორთვა სტატუსს არ ცვლის.',
+              'Editing details or the cover photo returns the hotel to pending review. Pausing visibility does not reset approval.',
+            )}
+          </p>
+        )}
+        {cities.length === 0 && <p role="status">{t('სიაში ქალაქები ჯერ არ არის.', 'No cities available yet.')}</p>}
         <fieldset disabled={submitting || cities.length === 0} className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm">
-            <span>სახელი</span>
+            <span>{t('სახელი', 'Name')}</span>
             <input name="name" maxLength={200} defaultValue={hotel?.name} required className={inputClass} />
           </label>
           <label className="space-y-1 text-sm">
-            <span>ქალაქი</span>
+            <span>{t('ქალაქი', 'City')}</span>
             <select name="city" required defaultValue={hotel?.city ?? ''} className={inputClass}>
-              <option value="" disabled>აირჩიეთ ქალაქი</option>
-              {cities.map((city) => <option value={city.id} key={city.id}>{city.name}</option>)}
+              <option value="" disabled>{t('აირჩიეთ ქალაქი', 'Select a city')}</option>
+              {cities.map((city) => <option value={city.id} key={city.id}>{cityName(city.name)}</option>)}
             </select>
           </label>
           <label className="space-y-1 text-sm">
-            <span>მისამართი</span>
+            <span>{t('მისამართი', 'Address')}</span>
             <input name="address" maxLength={255} defaultValue={hotel?.address} required className={inputClass} />
           </label>
           <label className="space-y-1 text-sm">
-            <span>მთავარი ფოტო</span>
+            <span>{t('მთავარი ფოტო', 'Cover photo')}</span>
             <input name="photo" type="file" accept="image/*" required={!hotel} className={inputClass} />
-            {hotel && <span className="block text-stone-600">ახალი ფაილი აირჩიე მთავარი ფოტოს შესაცვლელად.</span>}
+            {hotel && <span className="block text-stone-600">{t('ახალი ფაილი აირჩიე მთავარი ფოტოს შესაცვლელად.', 'Choose a new file to replace the cover photo.')}</span>}
           </label>
           <label className="space-y-1 text-sm sm:col-span-2">
-            <span>აღწერა</span>
+            <span>{t('აღწერა', 'Description')}</span>
             <textarea name="description" rows={4} defaultValue={hotel?.description} required className={inputClass} />
           </label>
           {amenities.length > 0 && (
             <fieldset className="space-y-2 sm:col-span-2">
-              <legend className="text-sm font-medium">კეთილმოწყობა</legend>
+              <legend className="text-sm font-medium">{t('კეთილმოწყობა', 'Amenities')}</legend>
               <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
                 {amenities.map((amenity) => (
                   <label key={amenity.id} className="flex items-center gap-2 text-sm text-stone-700">
@@ -273,7 +296,7 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
                       defaultChecked={hotel?.amenities.includes(amenity.id)}
                       className="size-4 accent-brand"
                     />
-                    {amenity.name}
+                    {amenityName(amenity.slug, amenity.name)}
                   </label>
                 ))}
               </div>
@@ -281,15 +304,17 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
           )}
           {hotel && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <input type="checkbox" name="is_active" defaultChecked={hotel.is_active} />
-              აქტიური სასტუმრო
+              <input type="checkbox" name="is_active" defaultChecked={hotel.is_active} className="size-4 accent-brand" />
+              {t('აქტიური სასტუმრო', 'Active hotel')}
             </label>
           )}
         </fieldset>
         {submitError && <p role="alert" className="text-sm text-red-700">{submitError}</p>}
         <button type="submit" disabled={submitting || cities.length === 0}
           className="d-button">
-          {submitting ? 'ინახება…' : hotel ? 'ცვლილებების შენახვა' : 'განაცხადის გაგზავნა'}
+          {submitting
+            ? t('ინახება…', 'Saving…')
+            : hotel ? t('ცვლილებების შენახვა', 'Save changes') : t('განაცხადის გაგზავნა', 'Submit for review')}
         </button>
       </form>
   )

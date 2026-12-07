@@ -5,14 +5,15 @@ import PhotoGallery from '../components/PhotoGallery'
 import RoomCard from '../components/RoomCard'
 import { getJson } from '../lib/api'
 import { useAuth } from '../lib/authContext'
-import { displayBookingDate } from '../lib/bookingDates'
+import { useI18n } from '../lib/i18nContext'
 import type { HotelDetail, Review, Room } from '../types/api'
 
 function HotelDetails({ id }: { id: string }) {
   const navigate = useNavigate()
   const { user, favoriteIds, toggleFavorite } = useAuth()
+  const { t, cityName, amenityName, formatDate } = useI18n()
   const [hotel, setHotel] = useState<HotelDetail | null>(null)
-  const [error, setError] = useState('')
+  const [errorCode, setErrorCode] = useState<'not_found' | 'failed' | ''>('')
   const [rooms, setRooms] = useState<Room[] | null>(null)
   const [roomsError, setRoomsError] = useState(false)
   const [reviews, setReviews] = useState<Review[] | null>(null)
@@ -27,9 +28,7 @@ function HotelDetails({ id }: { id: string }) {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        setError(error instanceof Error && error.message === 'HTTP 404'
-          ? 'სასტუმრო ვერ მოიძებნა.'
-          : 'სასტუმროს ჩატვირთვა ვერ მოხერხდა.')
+        setErrorCode(error instanceof Error && error.message === 'HTTP 404' ? 'not_found' : 'failed')
       })
 
     const filter = new URLSearchParams({ hotel: id })
@@ -58,21 +57,24 @@ function HotelDetails({ id }: { id: string }) {
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <Link to="/hotels" className="text-sm font-medium text-brand hover:underline">
-        ← სასტუმროების სია
+        {t('← სასტუმროების სია', '← All hotels')}
       </Link>
-      {error && <p role="alert">{error}</p>}
-      {!error && !hotel && <p role="status">სასტუმრო იტვირთება…</p>}
+      {errorCode === 'not_found' && <p role="alert">{t('სასტუმრო ვერ მოიძებნა.', 'Hotel not found.')}</p>}
+      {errorCode === 'failed' && <p role="alert">{t('სასტუმროს ჩატვირთვა ვერ მოხერხდა.', 'Failed to load hotel.')}</p>}
+      {!errorCode && !hotel && <p role="status">{t('სასტუმრო იტვირთება…', 'Loading hotel…')}</p>}
       {hotel && (
         <>
           <header className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold text-brand">{hotel.city.name}</p>
+                <p className="text-sm font-semibold text-brand">{cityName(hotel.city.name)}</p>
                 {hotel.average_rating !== null && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-soft px-2.5 py-0.5 text-sm font-semibold text-brand tabular-nums">
                     <span aria-hidden="true">★</span>
                     {hotel.average_rating.toFixed(1)}
-                    <span className="font-normal text-stone-600">({hotel.reviews_count} შეფასება)</span>
+                    <span className="font-normal text-stone-600">
+                      ({hotel.reviews_count} {t('შეფასება', hotel.reviews_count === 1 ? 'review' : 'reviews')})
+                    </span>
                   </span>
                 )}
               </div>
@@ -88,7 +90,7 @@ function HotelDetails({ id }: { id: string }) {
               <span aria-hidden="true" className={isFavorite ? 'text-rose-600' : ''}>
                 {isFavorite ? '♥' : '♡'}
               </span>
-              {isFavorite ? 'რჩეულებშია' : 'რჩეულებში დამატება'}
+              {isFavorite ? t('რჩეულებშია', 'Saved') : t('რჩეულებში დამატება', 'Save to favorites')}
             </button>
           </header>
 
@@ -97,32 +99,32 @@ function HotelDetails({ id }: { id: string }) {
               <PhotoGallery name={hotel.name} cover={hotel.photo} photos={hotel.gallery} />
             </div>
             <section className="d-panel space-y-4">
-              <h2 className="text-xl font-semibold">სასტუმროს შესახებ</h2>
+              <h2 className="text-xl font-semibold">{t('სასტუმროს შესახებ', 'About this hotel')}</h2>
               <p className="whitespace-pre-line leading-relaxed text-stone-700">{hotel.description}</p>
               {hotel.amenities.length > 0 && (
                 <div className="space-y-2 border-t border-surface-border pt-3">
-                  <h3 className="text-sm font-semibold">კეთილმოწყობა</h3>
+                  <h3 className="text-sm font-semibold">{t('კეთილმოწყობა', 'Amenities')}</h3>
                   <ul className="flex flex-wrap gap-2">
                     {hotel.amenities.map((amenity) => (
                       <li key={amenity.id} className="rounded-md bg-soft px-2.5 py-1 text-xs font-medium text-brand">
-                        {amenity.name}
+                        {amenityName(amenity.slug, amenity.name)}
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-              <a href="#hotel-rooms" className="d-button">ნომრების ნახვა</a>
+              <a href="#hotel-rooms" className="d-button">{t('ნომრების ნახვა', 'View rooms')}</a>
             </section>
           </div>
 
           <section id="hotel-rooms" className="scroll-mt-6 space-y-4" aria-labelledby="hotel-rooms-title">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="hotel-rooms-title" className="text-2xl font-semibold">ნომრები ამ სასტუმროში</h2>
-              <Link to={`/rooms?hotel=${hotel.id}`} className="d-button d-secondary">გაფილტვრა თარიღებით</Link>
+              <h2 id="hotel-rooms-title" className="text-2xl font-semibold">{t('ნომრები ამ სასტუმროში', 'Rooms at this hotel')}</h2>
+              <Link to={`/rooms?hotel=${hotel.id}`} className="d-button d-secondary">{t('გაფილტვრა თარიღებით', 'Filter by dates')}</Link>
             </div>
-            {roomsError && <p role="alert" className="d-panel">ნომრების ჩატვირთვა ვერ მოხერხდა.</p>}
-            {!roomsError && rooms === null && <p role="status" className="d-panel">ნომრები იტვირთება…</p>}
-            {rooms?.length === 0 && <p className="d-panel">ამ სასტუმროში ნომრები ჯერ არ არის გამოქვეყნებული.</p>}
+            {roomsError && <p role="alert" className="d-panel">{t('ნომრების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load rooms.')}</p>}
+            {!roomsError && rooms === null && <p role="status" className="d-panel">{t('ნომრები იტვირთება…', 'Loading rooms…')}</p>}
+            {rooms?.length === 0 && <p className="d-panel">{t('ამ სასტუმროში ნომრები ჯერ არ არის გამოქვეყნებული.', 'No rooms published for this hotel yet.')}</p>}
             {rooms && rooms.length > 0 && (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {rooms.map((room) => <RoomCard key={room.id} room={room} />)}
@@ -132,16 +134,16 @@ function HotelDetails({ id }: { id: string }) {
 
           <section aria-labelledby="hotel-reviews-title" className="space-y-4 border-t border-surface-border pt-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="hotel-reviews-title" className="text-2xl font-semibold">სტუმრების შეფასებები</h2>
+              <h2 id="hotel-reviews-title" className="text-2xl font-semibold">{t('სტუმრების შეფასებები', 'Guest reviews')}</h2>
               {hotel.average_rating !== null && (
                 <p className="text-sm font-semibold text-brand tabular-nums">
-                  ★ {hotel.average_rating.toFixed(1)} / 5 · {hotel.reviews_count} ვერიფიცირებული შეფასება
+                  ★ {hotel.average_rating.toFixed(1)} / 5 · {hotel.reviews_count} {t('ვერიფიცირებული შეფასება', hotel.reviews_count === 1 ? 'verified review' : 'verified reviews')}
                 </p>
               )}
             </div>
-            {reviews === null && <p role="status" className="d-panel">შეფასებები იტვირთება…</p>}
+            {reviews === null && <p role="status" className="d-panel">{t('შეფასებები იტვირთება…', 'Loading reviews…')}</p>}
             {reviews?.length === 0 && (
-              <p className="d-panel text-stone-600">ამ სასტუმროზე შეფასებები ჯერ არ არის.</p>
+              <p className="d-panel text-stone-600">{t('ამ სასტუმროზე შეფასებები ჯერ არ არის.', 'No reviews yet for this hotel.')}</p>
             )}
             {reviews && reviews.length > 0 && (
               <ul className="grid gap-4 md:grid-cols-2">
@@ -157,7 +159,7 @@ function HotelDetails({ id }: { id: string }) {
                       <p className="text-sm leading-relaxed text-stone-700">{review.comment}</p>
                     )}
                     <p className="text-xs text-stone-500">
-                      {displayBookingDate(review.created_at.slice(0, 10))}
+                      {formatDate(review.created_at.slice(0, 10))}
                     </p>
                   </li>
                 ))}
