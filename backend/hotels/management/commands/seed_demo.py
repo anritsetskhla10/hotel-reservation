@@ -926,19 +926,31 @@ class Command(BaseCommand):
         ]
 
         for room, start_offset, end_offset, booking_status, cancelled_at in sample_bookings:
-            if not Booking.objects.filter(
+            check_in = today + timedelta(days=start_offset)
+            check_out = today + timedelta(days=end_offset)
+            already_exists = Booking.objects.filter(
                 user=guest,
                 room=room,
                 status=booking_status,
-            ).exists():
+            ).exists()
+            has_confirmed_overlap = (
+                booking_status == Booking.Status.CONFIRMED
+                and Booking.objects.filter(
+                    room=room,
+                    status=Booking.Status.CONFIRMED,
+                    check_in__lt=check_out,
+                    check_out__gt=check_in,
+                ).exists()
+            )
+            if not already_exists and not has_confirmed_overlap:
                 nights = end_offset - start_offset
                 Booking.objects.create(
                     user=guest,
                     room=room,
                     contact_name='ნინო კაპანაძე',
                     contact_phone=guest.phone,
-                    check_in=today + timedelta(days=start_offset),
-                    check_out=today + timedelta(days=end_offset),
+                    check_in=check_in,
+                    check_out=check_out,
                     price_per_night=room.price_per_night,
                     total_price=room.price_per_night * nights,
                     status=booking_status,
@@ -984,26 +996,37 @@ class Command(BaseCommand):
         for room, booker, days_ago_in, days_ago_out, rating, comment in completed_specs:
             past_in = today - timedelta(days=days_ago_in)
             past_out = today - timedelta(days=days_ago_out)
-            booking = Booking.objects.filter(
-                user=booker,
-                room=room,
-                check_in=past_in,
-                check_out=past_out,
-            ).first()
-            if booking is None:
-                nights = days_ago_in - days_ago_out
-                booking = Booking.objects.create(
+            booking = (
+                Booking.objects.filter(
                     user=booker,
                     room=room,
-                    contact_name='ნინო კაპანაძე',
-                    contact_phone=booker.phone,
-                    check_in=past_in,
-                    check_out=past_out,
-                    price_per_night=room.price_per_night,
-                    total_price=room.price_per_night * nights,
                     status=Booking.Status.CONFIRMED,
+                    check_out__lte=today,
                 )
-            if rating is not None and not Review.objects.filter(booking=booking).exists():
+                .order_by('-check_out')
+                .first()
+            )
+            if booking is None:
+                has_overlap = Booking.objects.filter(
+                    room=room,
+                    status=Booking.Status.CONFIRMED,
+                    check_in__lt=past_out,
+                    check_out__gt=past_in,
+                ).exists()
+                if not has_overlap:
+                    nights = days_ago_in - days_ago_out
+                    booking = Booking.objects.create(
+                        user=booker,
+                        room=room,
+                        contact_name='ნინო კაპანაძე',
+                        contact_phone=booker.phone,
+                        check_in=past_in,
+                        check_out=past_out,
+                        price_per_night=room.price_per_night,
+                        total_price=room.price_per_night * nights,
+                        status=Booking.Status.CONFIRMED,
+                    )
+            if booking is not None and rating is not None and not Review.objects.filter(booking=booking).exists():
                 Review.objects.create(
                     booking=booking,
                     user=booker,

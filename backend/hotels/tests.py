@@ -722,6 +722,12 @@ class OwnerManagementAPITests(HotelsTestMixin, TestCase):
         self.assertTrue(User.objects.filter(username='demo_owner').exists())
         self.assertTrue(User.objects.filter(username='demo_guest').exists())
 
+        # სხვა კალენდარულ დღეს ხელახალი გაშვება არ უნდა იწვევდეს ExclusionViolation-ს
+        two_days_later = timezone.localdate() + timedelta(days=2)
+        with patch('hotels.management.commands.seed_demo.timezone.localdate', return_value=two_days_later):
+            call_command('seed_demo', stdout=out)
+        self.assertEqual(Booking.objects.count(), bookings_after_first)
+
     def test_openapi_schema_and_swagger_docs_endpoints(self):
         schema_resp = self.client.get(reverse('api-schema'))
         self.assertEqual(schema_resp.status_code, status.HTTP_200_OK)
