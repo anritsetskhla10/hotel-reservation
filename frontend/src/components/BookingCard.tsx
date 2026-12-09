@@ -11,8 +11,10 @@ const statusStyles: Record<Booking['status'], string> = {
 }
 
 export default function BookingCard({ booking, children }: { booking: Booking; children?: ReactNode }) {
-  const { t, cityName, bookingStatusName, formatDate } = useI18n()
+  const { t, localized, cityName, bookingStatusName, formatDate } = useI18n()
   const photo = booking.hotel_photo ?? booking.room_photo
+  const displayHotelName = localized(booking.hotel_name, booking.hotel_name_en)
+  const displayRoomName = localized(booking.room_name, booking.room_name_en)
 
   return (
     <article className="d-panel space-y-3">
@@ -20,12 +22,12 @@ export default function BookingCard({ booking, children }: { booking: Booking; c
         {photo && <img src={photo} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover sm:aspect-4/3" />}
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-start justify-between gap-1.5">
-            <h3 className="wrap-break-word text-lg font-semibold">{booking.hotel_name}</h3>
+            <h3 className="wrap-break-word text-lg font-semibold">{displayHotelName}</h3>
             <span className={`rounded-md px-2 py-1 text-xs font-semibold ${statusStyles[booking.status]}`}>
               {bookingStatusName(booking.status, booking.status_display)}
             </span>
           </div>
-          <p className="text-sm text-stone-600">{cityName(booking.city.name)} · {booking.room_name}</p>
+          <p className="text-sm text-stone-600">{cityName(booking.city.name)} · {displayRoomName}</p>
           <p className="text-sm font-medium">
             {formatDate(booking.check_in)} – {formatDate(booking.check_out)}
           </p>

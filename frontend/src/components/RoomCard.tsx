@@ -4,8 +4,10 @@ import { useI18n } from '../lib/i18nContext'
 import type { Room } from '../types/api'
 
 export default function RoomCard({ room }: { room: Room }) {
-  const { t, cityName, amenityName, roomTypeName } = useI18n()
+  const { t, localized, cityName, amenityName, roomTypeName } = useI18n()
   const [searchParams] = useSearchParams()
+  const displayHotelName = localized(room.hotel_name, room.hotel_name_en)
+  const displayRoomName = localized(room.name, room.name_en)
   const dateParams = new URLSearchParams()
   const checkIn = searchParams.get('check_in')
   const checkOut = searchParams.get('check_out')
@@ -19,7 +21,7 @@ export default function RoomCard({ room }: { room: Room }) {
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-white">
       <div className="aspect-4/3 shrink-0 overflow-hidden bg-soft">
         {room.photo ? (
-          <img src={room.photo} alt={room.name} loading="lazy" className="size-full object-cover" />
+          <img src={room.photo} alt={displayRoomName} loading="lazy" className="size-full object-cover" />
         ) : (
           <div className="grid size-full place-items-center text-sm text-stone-600">
             {t('ფოტო არ არის', 'No photo')}
@@ -27,8 +29,8 @@ export default function RoomCard({ room }: { room: Room }) {
         )}
       </div>
       <div className="space-y-2 wrap-break-word p-4 sm:p-5">
-        <p className="text-sm text-brand">{room.hotel_name} · {cityName(room.city.name)}</p>
-        <h2 className="text-lg font-semibold leading-snug">{room.name}</h2>
+        <p className="text-sm text-brand">{displayHotelName} · {cityName(room.city.name)}</p>
+        <h2 className="text-lg font-semibold leading-snug">{displayRoomName}</h2>
         <p className="text-sm text-stone-600">
           {roomTypeName(room.room_type, room.room_type_display)} · {room.capacity} {t('სტუმარი', room.capacity === 1 ? 'guest' : 'guests')}
         </p>

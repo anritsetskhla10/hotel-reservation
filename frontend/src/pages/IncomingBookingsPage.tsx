@@ -20,7 +20,7 @@ const statusFilters = [
 ] as const
 
 export default function IncomingBookingsPage() {
-  const { t, bookingStatusName } = useI18n()
+  const { locale, t, bookingStatusName } = useI18n()
   const [bookings, setBookings] = useState<Booking[] | null>(null)
   const [hotels, setHotels] = useState<OwnerHotelOption[]>([])
   const [statusFilter, setStatusFilter] = useState('')
@@ -168,6 +168,17 @@ export default function IncomingBookingsPage() {
             )}
             {errorId === booking.id && decisionError && (
               <p role="alert" className="text-sm text-red-700">{decisionError}</p>
+            )}
+            {booking.status === 'confirmed' && (
+              <div>
+                <a
+                  href={`/api/bookings/${booking.id}/voucher/?lang=${locale}`}
+                  download={`darchi-booking-${booking.id}.pdf`}
+                  className="d-button d-secondary"
+                >
+                  {t('PDF ქვითარი', 'Download PDF voucher')}
+                </a>
+              </div>
             )}
             {booking.status === 'pending' && (
               <div className="flex flex-wrap gap-2">

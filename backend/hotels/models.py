@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from .validators import validate_uploaded_image
@@ -54,8 +54,31 @@ class Hotel(models.Model):
         related_name='hotels',
     )
     name = models.CharField(max_length=200)
+    name_en = models.CharField(max_length=200, blank=True, default='')
     description = models.TextField()
+    description_en = models.TextField(blank=True, default='')
     address = models.CharField(max_length=255)
+    address_en = models.CharField(max_length=255, blank=True, default='')
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal('-90.0')),
+            MaxValueValidator(Decimal('90.0')),
+        ],
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal('-180.0')),
+            MaxValueValidator(Decimal('180.0')),
+        ],
+    )
     photo = models.ImageField(
         upload_to='hotels/',
         validators=[validate_uploaded_image],
@@ -84,6 +107,22 @@ class Hotel(models.Model):
             models.Index(
                 fields=['publication_status', 'is_active', 'city'],
                 name='hotel_public_city_idx',
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    (models.Q(latitude__isnull=True) & models.Q(longitude__isnull=True))
+                    | (
+                        models.Q(latitude__isnull=False)
+                        & models.Q(longitude__isnull=False)
+                        & models.Q(latitude__gte=Decimal('-90.0'))
+                        & models.Q(latitude__lte=Decimal('90.0'))
+                        & models.Q(longitude__gte=Decimal('-180.0'))
+                        & models.Q(longitude__lte=Decimal('180.0'))
+                    )
+                ),
+                name='hotel_valid_coordinates_pair',
             ),
         ]
 
@@ -123,11 +162,13 @@ class Room(models.Model):
     )
     room_number = models.CharField(max_length=20)
     name = models.CharField(max_length=200)
+    name_en = models.CharField(max_length=200, blank=True, default='')
     room_type = models.CharField(
         max_length=10,
         choices=RoomType.choices,
     )
     description = models.TextField()
+    description_en = models.TextField(blank=True, default='')
     price_per_night = models.DecimalField(
         max_digits=10,
         decimal_places=2,

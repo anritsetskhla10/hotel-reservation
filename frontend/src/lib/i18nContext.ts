@@ -8,6 +8,7 @@ export type I18nContextValue = {
   locale: Locale
   setLocale: (next: Locale) => void
   t: (ka: string, en: string) => string
+  localized: (ka: string, en?: string | null) => string
   cityName: (name: string) => string
   amenityName: (slug: string, fallback: string) => string
   roomTypeName: (type: RoomType, fallback?: string) => string

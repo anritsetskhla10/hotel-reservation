@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
 import FilterSidebar from '../components/FilterSidebar'
@@ -8,12 +8,15 @@ import { getJson } from '../lib/api'
 import { useI18n } from '../lib/i18nContext'
 import type { Amenity, City, Hotel, PaginatedResponse } from '../types/api'
 
+const HotelsMap = lazy(() => import('../components/HotelsMap'))
+
 function HotelResults({
   cityId,
   search,
   amenitiesParam,
   sort,
   page,
+  viewMode,
   onPageChange,
 }: {
   cityId: string
@@ -21,6 +24,7 @@ function HotelResults({
   amenitiesParam: string
   sort: string
   page: number
+  viewMode: 'list' | 'map'
   onPageChange: (nextPage: number) => void
 }) {
   const { t } = useI18n()
@@ -29,22 +33,37 @@ function HotelResults({
 
   useEffect(() => {
     const controller = new AbortController()
-    const params = new URLSearchParams({ page: String(page) })
+    const params = new URLSearchParams()
+    if (viewMode === 'list') params.set('page', String(page))
     if (cityId) params.set('city', cityId)
     if (search) params.set('search', search)
     if (amenitiesParam) params.set('amenities', amenitiesParam)
     if (sort) params.set('sort', sort)
 
-    getJson<PaginatedResponse<Hotel>>(`/api/hotels/?${params}`, controller.signal)
+    const url = params.size > 0 ? `/api/hotels/?${params}` : '/api/hotels/'
+
+    getJson<PaginatedResponse<Hotel> | Hotel[]>(url, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setData(result)
+        if (controller.signal.aborted) return
+        if (Array.isArray(result)) {
+          setData({
+            count: result.length,
+            page: 1,
+            total_pages: 1,
+            next: null,
+            previous: null,
+            results: result,
+          })
+        } else {
+          setData(result)
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setError(true)
       })
 
     return () => controller.abort()
-  }, [cityId, search, amenitiesParam, sort, page])
+  }, [cityId, search, amenitiesParam, sort, page, viewMode])
 
   if (error) return <p role="alert">{t('სასტუმროების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load hotels.')}</p>
   if (data === null) return <p role="status">{t('სასტუმროები იტვირთება…', 'Loading hotels…')}</p>
@@ -55,10 +74,18 @@ function HotelResults({
       <p role="status" className="text-sm text-stone-600">
         {t(`ნაპოვნია ${data.count} სასტუმრო`, `Found ${data.count} ${data.count === 1 ? 'hotel' : 'hotels'}`)}
       </p>
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {data.results.map((hotel) => <HotelCard key={hotel.id} hotel={hotel} />)}
-      </div>
-      <Pagination page={data.page} totalPages={data.total_pages} onPageChange={onPageChange} />
+      {viewMode === 'map' ? (
+        <Suspense fallback={<p role="status" className="d-panel">{t('რუკა იტვირთება…', 'Loading map…')}</p>}>
+          <HotelsMap hotels={data.results} />
+        </Suspense>
+      ) : (
+        <>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {data.results.map((hotel) => <HotelCard key={hotel.id} hotel={hotel} />)}
+          </div>
+          <Pagination page={data.page} totalPages={data.total_pages} onPageChange={onPageChange} />
+        </>
+      )}
     </div>
   )
 }
@@ -77,6 +104,7 @@ export default function HotelsPage() {
   const [cities, setCities] = useState<City[]>([])
   const [amenities, setAmenities] = useState<Amenity[]>([])
   const [cityError, setCityError] = useState(false)
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -132,7 +160,35 @@ export default function HotelsPage() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="d-title">{t('სასტუმროები', 'Hotels')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="d-title">{t('სასტუმროები', 'Hotels')}</h1>
+        <div
+          role="group"
+          aria-label={t('ჩვენების რეჟიმი', 'Display mode')}
+          className="inline-flex rounded-lg border border-surface-border bg-white p-1"
+        >
+          <button
+            type="button"
+            aria-pressed={viewMode === 'list'}
+            onClick={() => setViewMode('list')}
+            className={`min-h-9 rounded-md px-3 text-sm font-medium transition-colors ${
+              viewMode === 'list' ? 'bg-soft text-brand font-semibold' : 'text-stone-600 hover:text-ink'
+            }`}
+          >
+            {t('სია', 'List')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={viewMode === 'map'}
+            onClick={() => setViewMode('map')}
+            className={`min-h-9 rounded-md px-3 text-sm font-medium transition-colors ${
+              viewMode === 'map' ? 'bg-soft text-brand font-semibold' : 'text-stone-600 hover:text-ink'
+            }`}
+          >
+            {t('რუკა', 'Map')}
+          </button>
+        </div>
+      </div>
       <div className="grid items-start gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
         <FilterSidebar>
           <form key={search} onSubmit={handleSearchSubmit} className="space-y-4">
@@ -205,12 +261,13 @@ export default function HotelsPage() {
         </FilterSidebar>
         <section className="min-w-0" aria-label={t('სასტუმროების შედეგები', 'Hotel results')}>
           <HotelResults
-            key={`${cityId}:${search}:${amenitiesParam}:${sort}:${page}`}
+            key={`${cityId}:${search}:${amenitiesParam}:${sort}:${page}:${viewMode}`}
             cityId={cityId}
             search={search}
             amenitiesParam={amenitiesParam}
             sort={sort}
             page={page}
+            viewMode={viewMode}
             onPageChange={(nextPage) => updateFilters(cityId, search, selectedAmenities, sort, nextPage)}
           />
         </section>

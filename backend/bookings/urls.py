@@ -5,6 +5,7 @@ from .views import (
     BookingDecisionView,
     BookingListCreateView,
     BookingReviewCreateView,
+    BookingVoucherPDFView,
     IncomingBookingListView,
     OwnerAnalyticsView,
 )
@@ -19,4 +20,5 @@ urlpatterns = [
     path('<int:pk>/confirm/', BookingDecisionView.as_view(confirm=True), name='booking-confirm'),
     path('<int:pk>/reject/', BookingDecisionView.as_view(), name='booking-reject'),
     path('<int:pk>/review/', BookingReviewCreateView.as_view(), name='booking-review'),
+    path('<int:pk>/voucher/', BookingVoucherPDFView.as_view(), name='booking-voucher'),
 ]

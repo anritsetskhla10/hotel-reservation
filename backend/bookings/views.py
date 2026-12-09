@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import TruncMonth
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
@@ -37,6 +38,7 @@ from .services import (
     create_review,
     decide_booking,
 )
+from .voucher import build_booking_voucher_pdf
 
 
 # საკუთარი ჯავშნების სია და ახალი მოთხოვნის შექმნა
@@ -291,11 +293,12 @@ class OwnerAnalyticsView(APIView):
             )
         }
 
-        hotels = list(Hotel.objects.filter(owner=request.user).only('id', 'name'))
+        hotels = list(Hotel.objects.filter(owner=request.user).only('id', 'name', 'name_en'))
         top_hotels = [
             {
                 'id': h.pk,
                 'name': h.name,
+                'name_en': h.name_en,
                 'confirmed_count': booking_stats.get(h.pk, {}).get('confirmed_count', 0),
                 'revenue': f"{(booking_stats.get(h.pk, {}).get('revenue') or Decimal('0.00')):.2f}",
                 'average_rating': (
@@ -327,3 +330,28 @@ class OwnerAnalyticsView(APIView):
             'monthly': monthly,
             'top_hotels': top_hotels,
         })
+
+
+# დადასტურებული ჯავშნის PDF ქვითარი (სტუმრისთვის ან მფლობელისთვის)
+class BookingVoucherPDFView(APIView):
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsSiteUser]
+
+    @extend_schema(responses={(200, 'application/pdf'): OpenApiTypes.BINARY})
+    def get(self, request, pk):
+        booking = get_object_or_404(
+            Booking.objects.select_related('room__hotel__city'),
+            Q(user=request.user) | Q(room__hotel__owner=request.user),
+            pk=pk,
+        )
+        if booking.status != Booking.Status.CONFIRMED:
+            return Response(
+                {'detail': 'PDF ქვითარი ხელმისაწვდომია მხოლოდ დადასტურებული ჯავშნისთვის.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        lang = 'en' if request.query_params.get('lang') == 'en' else 'ka'
+        pdf_bytes = build_booking_voucher_pdf(booking, lang=lang)
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="darchi-booking-{booking.pk}.pdf"'
+        return response

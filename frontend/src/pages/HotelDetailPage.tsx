@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import PhotoGallery from '../components/PhotoGallery'
@@ -8,10 +8,12 @@ import { useAuth } from '../lib/authContext'
 import { useI18n } from '../lib/i18nContext'
 import type { HotelDetail, Review, Room } from '../types/api'
 
+const HotelsMap = lazy(() => import('../components/HotelsMap'))
+
 function HotelDetails({ id }: { id: string }) {
   const navigate = useNavigate()
   const { user, favoriteIds, toggleFavorite } = useAuth()
-  const { t, cityName, amenityName, formatDate } = useI18n()
+  const { t, localized, cityName, amenityName, formatDate } = useI18n()
   const [hotel, setHotel] = useState<HotelDetail | null>(null)
   const [errorCode, setErrorCode] = useState<'not_found' | 'failed' | ''>('')
   const [rooms, setRooms] = useState<Room[] | null>(null)
@@ -78,8 +80,8 @@ function HotelDetails({ id }: { id: string }) {
                   </span>
                 )}
               </div>
-              <h1 className="d-title">{hotel.name}</h1>
-              <p className="text-stone-600">{hotel.address}</p>
+              <h1 className="d-title">{localized(hotel.name, hotel.name_en)}</h1>
+              <p className="text-stone-600">{localized(hotel.address, hotel.address_en)}</p>
             </div>
             <button
               type="button"
@@ -96,11 +98,11 @@ function HotelDetails({ id }: { id: string }) {
 
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <div className="min-w-0 overflow-hidden rounded-xl border border-surface-border bg-white">
-              <PhotoGallery name={hotel.name} cover={hotel.photo} photos={hotel.gallery} />
+              <PhotoGallery name={localized(hotel.name, hotel.name_en)} cover={hotel.photo} photos={hotel.gallery} />
             </div>
             <section className="d-panel space-y-4">
               <h2 className="text-xl font-semibold">{t('სასტუმროს შესახებ', 'About this hotel')}</h2>
-              <p className="whitespace-pre-line leading-relaxed text-stone-700">{hotel.description}</p>
+              <p className="whitespace-pre-line leading-relaxed text-stone-700">{localized(hotel.description, hotel.description_en)}</p>
               {hotel.amenities.length > 0 && (
                 <div className="space-y-2 border-t border-surface-border pt-3">
                   <h3 className="text-sm font-semibold">{t('კეთილმოწყობა', 'Amenities')}</h3>
@@ -116,6 +118,22 @@ function HotelDetails({ id }: { id: string }) {
               <a href="#hotel-rooms" className="d-button">{t('ნომრების ნახვა', 'View rooms')}</a>
             </section>
           </div>
+
+          {hotel.latitude && hotel.longitude && (
+            <section aria-labelledby="hotel-location-title" className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="hotel-location-title" className="text-xl font-semibold">
+                  {t('მდებარეობა რუკაზე', 'Location on map')}
+                </h2>
+                <p className="text-sm text-stone-600">
+                  {cityName(hotel.city.name)} · {localized(hotel.address, hotel.address_en)}
+                </p>
+              </div>
+              <Suspense fallback={<p role="status" className="d-panel">{t('რუკა იტვირთება…', 'Loading map…')}</p>}>
+                <HotelsMap hotels={[hotel]} heightClass="h-72" single />
+              </Suspense>
+            </section>
+          )}
 
           <section id="hotel-rooms" className="scroll-mt-6 space-y-4" aria-labelledby="hotel-rooms-title">
             <div className="flex flex-wrap items-center justify-between gap-3">

@@ -32,8 +32,13 @@ export type PaginatedResponse<T> = {
 export type Hotel = {
   id: number
   name: string
+  name_en?: string
   description: string
+  description_en?: string
   address: string
+  address_en?: string
+  latitude?: string | null
+  longitude?: string | null
   photo: string | null
   city: City
   amenities: Amenity[]
@@ -47,13 +52,16 @@ export type Room = {
   id: number
   hotel: number
   hotel_name: string
+  hotel_name_en?: string
   city: City
   amenities: Amenity[]
   room_number: string
   name: string
+  name_en?: string
   room_type: RoomType
   room_type_display: string
   description: string
+  description_en?: string
   price_per_night: string
   capacity: number
   photo: string | null
@@ -83,9 +91,11 @@ export type Booking = {
   id: number
   hotel?: number
   hotel_name: string
+  hotel_name_en?: string
   hotel_photo: string | null
   city: City
   room_name: string
+  room_name_en?: string
   room_photo: string | null
   contact_name: string
   contact_phone: string
@@ -118,6 +128,7 @@ export type OwnerAnalytics = {
   top_hotels: {
     id: number
     name: string
+    name_en?: string
     confirmed_count: number
     revenue: string
     average_rating: number | null

@@ -16,14 +16,16 @@
 
 ## ტექნოლოგიები
 
-- **ბექენდი** — Python 3.14, Django 6.1, Django REST Framework, PostgreSQL 18 (`btree_gist`), `drf-spectacular` (OpenAPI/Swagger), WhiteNoise, Gunicorn.
-- **ფრონტენდი** — React 19, TypeScript, Vite 8, React Router 8, Tailwind CSS 4, Oxlint, Playwright (E2E).
+- **ბექენდი** — Python 3.14, Django 6.1, Django REST Framework, PostgreSQL 18 (`btree_gist`), `drf-spectacular` (OpenAPI/Swagger), `fpdf2` (PDF ვაუჩერები), WhiteNoise, Gunicorn.
+- **ფრონტენდი** — React 19, TypeScript, Vite 8, React Router 8, Tailwind CSS 4, Leaflet (OpenStreetMap), Oxlint, Playwright (E2E).
 - **ავთენტიფიკაცია და უსაფრთხოება** — Django-ს სესიები, HttpOnly/SameSite ქუქიები, CSRF დაცვა, DRF rate limiting (throttling) და სურათების მკაცრი ვალიდაცია.
 - **ინფრასტრუქტურა და CI** — Docker, Render, Neon PostgreSQL, Cloudinary და GitHub Actions CI.
 
 ## ძირითადი ფუნქციები
 
-- **მთავარი გვერდი და ორენოვანი ინტერფეისი (KA / EN)** — ჰერო სექცია, შერჩეული ქალაქები სასტუმროების რაოდენობითა და ქავერებით, გამორჩეული ნომრები, სრულყოფილი საინფორმაციო გვერდები და ქართული/ინგლისური ენების მყისიერი გადართვა (`localStorage`-ში შენახვით).
+- **მთავარი გვერდი და სრული ორენოვანი მხარდაჭერა (KA / EN)** — ჰერო სექცია სწრაფი ძებნის პანელით, შერჩეული ქალაქები, გამორჩეული ნომრები, ერთ-კლიკიანი დემო შესვლა და როგორც ინტერფეისის, ისე სასტუმროებისა და ნომრების ინგლისური მონაცემები.
+- **ინტერაქტიული რუკა (Leaflet + OpenStreetMap)** — სასტუმროების კატალოგში „სია / რუკა“ გადამრთველი რეიტინგიანი პინებით და მდებარეობის რუკა სასტუმროს დეტალურ გვერდზე.
+- **ჯავშნის PDF ქვითარი** — დადასტურებულ ჯავშანზე ბექენდში გენერირებული ორენოვანი PDF ვაუჩერის გადმოწერა (`/api/bookings/{id}/voucher/?lang=ka|en`).
 - **ძებნა, ფილტრაცია და პაგინაცია** — სასტუმროებისა და ნომრების ტექსტური ძებნა (`search`), ქალაქის, სასტუმროს, კეთილმოწყობის (`amenities`), ნომრის ტიპის, სტუმრების რაოდენობის, ფასის, თარიღებისა და გამორჩეული სტატუსის ფილტრები, ფასითა და რეიტინგით დალაგება და სერვერული პაგინაცია. ფილტრები ინახება URL-ში.
 - **ხელმისაწვდომობის კალენდარი და დაჯავშნა** — თვიური კალენდარი `Asia/Tbilisi` დროის სარტყლით, თარიღების შენარჩუნება ძებნიდან დეტალების გვერდამდე, ზუსტი ფასის გამოთვლა და საკონტაქტო მონაცემების ავტომატური შევსება შესული მომხმარებლისთვის.
 - **ვერიფიცირებული შეფასებები და რჩეულები** — დასრულებულ დადასტურებულ ჯავშანზე 1–5 ვარსკვლავიანი შეფასების დატოვება (`OneToOne`), საშუალო რეიტინგების ბაზის აგრეგაცია და რჩეული სასტუმროების სია (Wishlist).
@@ -132,6 +134,7 @@ npm.cmd run test:e2e
 | GET, POST | `/api/bookings/` | საკუთარი ჯავშნების სია (`city`, `page`) და ახალი მოთხოვნა |
 | GET | `/api/bookings/incoming/`, `/api/bookings/analytics/` | მფლობელის შემოსული მოთხოვნები (`status`, `hotel`, `page`) და ანალიტიკა |
 | POST | `/api/bookings/{id}/confirm/`, `/api/bookings/{id}/reject/`, `/api/bookings/{id}/cancel/`, `/api/bookings/{id}/review/` | დადასტურება, უარყოფა, გაუქმება და ვერიფიცირებული შეფასება |
+| GET | `/api/bookings/{id}/voucher/` | დადასტურებული ჯავშნის PDF ვაუჩერი (`?lang=ka\|en`) |
 | GET, POST | `/api/my/hotels/`, `/api/my/hotels/{hotel_id}/rooms/` | საკუთარი სასტუმროებისა და ნომრების სია და დამატება |
 | PATCH | `/api/my/hotels/{id}/`, `/api/my/hotels/{hotel_id}/rooms/{room_id}/` | სასტუმროსა (`is_active` + მოდერაცია) და ნომრის რედაქტირება |
 | PATCH | `/api/my/hotels/{hotel_id}/rooms/{room_id}/featured/` | გამორჩეული სტატუსის შეცვლა |

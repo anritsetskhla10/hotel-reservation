@@ -20,7 +20,7 @@ function readDate(value: string | null) {
 
 function RoomDetails({ id }: { id: string }) {
   const { user, loading: authLoading } = useAuth()
-  const { t, cityName, amenityName, roomTypeName } = useI18n()
+  const { t, localized, cityName, amenityName, roomTypeName } = useI18n()
   const [searchParams] = useSearchParams()
   const [room, setRoom] = useState<RoomDetail | null>(null)
   const [ownedHotelIds, setOwnedHotelIds] = useState<number[] | null>(null)
@@ -141,10 +141,10 @@ function RoomDetails({ id }: { id: string }) {
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2">
               <p className="text-sm font-semibold text-brand">
-                <Link to={`/hotels/${room.hotel}`} className="hover:underline">{room.hotel_name}</Link>
+                <Link to={`/hotels/${room.hotel}`} className="hover:underline">{localized(room.hotel_name, room.hotel_name_en)}</Link>
                 {' · '}{cityName(room.city.name)}
               </p>
-              <h1 className="d-title">{room.name}</h1>
+              <h1 className="d-title">{localized(room.name, room.name_en)}</h1>
               <p className="text-sm text-stone-700">
                 {roomTypeName(room.room_type, room.room_type_display)} · {room.capacity} {t('სტუმარი', room.capacity === 1 ? 'guest' : 'guests')}
               </p>
@@ -157,11 +157,11 @@ function RoomDetails({ id }: { id: string }) {
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-5">
               <div className="overflow-hidden rounded-xl border border-surface-border bg-white">
-                <PhotoGallery name={room.name} cover={room.photo} photos={room.gallery} />
+                <PhotoGallery name={localized(room.name, room.name_en)} cover={room.photo} photos={room.gallery} />
               </div>
               <section className="d-panel space-y-3">
                 <h2 className="text-xl font-semibold">{t('ნომრის შესახებ', 'About this room')}</h2>
-                <p className="whitespace-pre-line leading-relaxed text-stone-700">{room.description}</p>
+                <p className="whitespace-pre-line leading-relaxed text-stone-700">{localized(room.description, room.description_en)}</p>
                 {room.amenities.length > 0 && (
                   <div className="space-y-2 border-t border-surface-border pt-3">
                     <h3 className="text-sm font-semibold">{t('სასტუმროს კეთილმოწყობა', 'Hotel amenities')}</h3>

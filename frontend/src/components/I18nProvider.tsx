@@ -58,6 +58,11 @@ export default function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback((ka: string, en: string) => (locale === 'en' ? en : ka), [locale])
 
+  const localized = useCallback(
+    (ka: string, en?: string | null) => (locale === 'en' && en ? en : ka),
+    [locale],
+  )
+
   const cityName = useCallback(
     (name: string) => (locale === 'en' ? (cityNamesEn[name] ?? name) : name),
     [locale],
@@ -104,6 +109,7 @@ export default function I18nProvider({ children }: { children: ReactNode }) {
         locale,
         setLocale,
         t,
+        localized,
         cityName,
         amenityName,
         roomTypeName,

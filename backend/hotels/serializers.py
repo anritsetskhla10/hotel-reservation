@@ -51,8 +51,13 @@ class HotelSerializer(serializers.ModelSerializer):
         fields = (
             'id',
             'name',
+            'name_en',
             'description',
+            'description_en',
             'address',
+            'address_en',
+            'latitude',
+            'longitude',
             'photo',
             'city',
             'amenities',
@@ -82,6 +87,7 @@ class HotelListFilters(serializers.Serializer):
 # ნომრის მონაცემები სასტუმროსა და ქალაქის ინფორმაციით
 class RoomSerializer(serializers.ModelSerializer):
     hotel_name = serializers.CharField(source='hotel.name', read_only=True)
+    hotel_name_en = serializers.CharField(source='hotel.name_en', read_only=True)
     city = CitySerializer(source='hotel.city', read_only=True)
     amenities = AmenitySerializer(source='hotel.amenities', many=True, read_only=True)
     room_type_display = serializers.CharField(
@@ -95,13 +101,16 @@ class RoomSerializer(serializers.ModelSerializer):
             'id',
             'hotel',
             'hotel_name',
+            'hotel_name_en',
             'city',
             'amenities',
             'room_number',
             'name',
+            'name_en',
             'room_type',
             'room_type_display',
             'description',
+            'description_en',
             'price_per_night',
             'capacity',
             'photo',

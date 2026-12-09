@@ -61,7 +61,18 @@ class HotelAdmin(admin.ModelAdmin):
     # ფორმის განყოფილებები
     fieldsets = (
         ('ძირითადი ინფორმაცია', {
-            'fields': ('name', 'city', 'owner', 'description', 'address', 'amenities'),
+            'fields': (
+                'name',
+                'name_en',
+                'city',
+                'owner',
+                'description',
+                'description_en',
+                'address',
+                'address_en',
+                ('latitude', 'longitude'),
+                'amenities',
+            ),
         }),
         ('ფოტო და სტატუსი', {
             'fields': ('photo', 'photo_preview', 'publication_status', 'is_active'),
@@ -116,8 +127,10 @@ class RoomAdmin(admin.ModelAdmin):
                 'hotel',
                 'room_number',
                 'name',
+                'name_en',
                 'room_type',
                 'description',
+                'description_en',
             ),
         }),
         ('ფასი და ტევადობა', {

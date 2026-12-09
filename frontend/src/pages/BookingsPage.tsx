@@ -14,7 +14,7 @@ const views = [
 ] as const
 
 export default function BookingsPage() {
-  const { t, cityName, formatDate } = useI18n()
+  const { locale, t, cityName, formatDate } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const selected = views.find(([key]) => key === searchParams.get('status'))?.[0] ?? 'upcoming'
   const [bookings, setBookings] = useState<Booking[] | null>(null)
@@ -207,6 +207,17 @@ export default function BookingsPage() {
       {visibleBookings?.length === 0 && <p className="d-panel text-stone-600">{t('ამ განყოფილებაში ჯავშანი არ არის.', 'No bookings in this section.')}</p>}
       {visibleBookings?.map((booking) => (
         <BookingCard key={booking.id} booking={booking}>
+          {booking.status === 'confirmed' && (
+            <div>
+              <a
+                href={`/api/bookings/${booking.id}/voucher/?lang=${locale}`}
+                download={`darchi-booking-${booking.id}.pdf`}
+                className="d-button d-secondary"
+              >
+                {t('PDF ქვითარი', 'Download PDF voucher')}
+              </a>
+            </div>
+          )}
           {(booking.status === 'confirmed' || booking.status === 'pending') && booking.check_in > today && (
             <div className="space-y-2">
               {confirmId === booking.id ? (

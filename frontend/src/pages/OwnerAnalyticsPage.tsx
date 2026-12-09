@@ -6,7 +6,7 @@ import { useI18n } from '../lib/i18nContext'
 import type { OwnerAnalytics } from '../types/api'
 
 export default function OwnerAnalyticsPage() {
-  const { t } = useI18n()
+  const { t, localized } = useI18n()
   const [data, setData] = useState<OwnerAnalytics | null>(null)
   const [hasError, setHasError] = useState(false)
 
@@ -114,7 +114,7 @@ export default function OwnerAnalyticsPage() {
               <tbody className="divide-y divide-surface-border">
                 {data.top_hotels.map((hotel) => (
                   <tr key={hotel.id}>
-                    <td className="py-2.5 pr-4 font-medium">{hotel.name}</td>
+                    <td className="py-2.5 pr-4 font-medium">{localized(hotel.name, hotel.name_en)}</td>
                     <td className="py-2.5 pr-4 tabular-nums">{hotel.confirmed_count}</td>
                     <td className="py-2.5 pr-4 font-semibold tabular-nums">{hotel.revenue} ₾</td>
                     <td className="py-2.5 tabular-nums">

@@ -23,9 +23,14 @@ const hotels: HotelDetail[] = [
   {
     id: 1,
     name: 'სოლოლაკის ეზო',
+    name_en: 'Sololaki Courtyard',
     city: cities[0],
     address: 'ლადო ასათიანის ქ. 18',
+    address_en: '18 Lado Asatiani St',
     description: 'მყუდრო ბუტიკური სასტუმრო ძველ თბილისში.',
+    description_en: 'Cozy boutique hotel in Old Tbilisi.',
+    latitude: '41.690812',
+    longitude: '44.800715',
     photo: null,
     average_rating: 4.8,
     reviews_count: 12,
@@ -35,9 +40,14 @@ const hotels: HotelDetail[] = [
   {
     id: 2,
     name: 'ბათუმი პანორამა',
+    name_en: 'Batumi Panorama',
     city: cities[1],
     address: 'ბულვარის ქ. 42',
+    address_en: '42 Boulevard St',
     description: 'ზღვისპირა ნომრები შავი ზღვის ხედით.',
+    description_en: 'Seaside rooms overlooking the Black Sea.',
+    latitude: '41.651840',
+    longitude: '41.636890',
     photo: null,
     average_rating: 4.9,
     reviews_count: 24,
@@ -247,6 +257,9 @@ async function setupApiMocks(page: Page, initial?: Partial<MockState>) {
       if (sortParam === 'rating_desc') {
         filtered.sort((a, b) => (b.average_rating ?? 0) - (a.average_rating ?? 0))
       }
+      if (!url.searchParams.has('page')) {
+        return json(filtered)
+      }
       return json({ count: filtered.length, page: 1, total_pages: 1, next: null, previous: null, results: filtered })
     }
 
@@ -419,6 +432,10 @@ test('switches language between KA and EN with persistence and renders enriched 
     page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Hotels', exact: true }),
   ).toBeVisible()
 
+  await page.goto('/hotels')
+  await expect(page.getByRole('heading', { name: 'Sololaki Courtyard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Batumi Panorama' })).toBeVisible()
+
   await page.goto('/about')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover and book stays across Georgia')
   await expect(page.getByRole('heading', { name: 'Built for travelers' })).toBeVisible()
@@ -434,13 +451,38 @@ test('switches language between KA and EN with persistence and renders enriched 
   await expect(page.getByText('support@darchi.ge')).toBeVisible()
 })
 
-test('filters hotels by city, amenity, and rating, and preserves room search dates', async ({ page }) => {
+test('filters hotels by city, amenity, and rating, switches to map view, and uses hero quick search', async ({ page }) => {
   await setupApiMocks(page)
-  await page.goto('/hotels')
 
+  // მთავარი გვერდის სწრაფი ძებნა
+  const heroIn = isoDaysFromToday(15)
+  const heroOut = isoDaysFromToday(18)
+  await page.goto('/')
+  const quickSearch = page.getByRole('form', { name: 'ნომრების სწრაფი ძებნა' })
+  await quickSearch.getByLabel('ქალაქი').selectOption('1')
+  await quickSearch.getByLabel('შესვლა').fill(heroIn)
+  await quickSearch.getByLabel('გასვლა').fill(heroOut)
+  await quickSearch.getByRole('button', { name: 'ძებნა' }).click()
+
+  await expect(page).toHaveURL(new RegExp(`city=1`))
+  await expect(page).toHaveURL(new RegExp(`check_in=${heroIn}`))
+  await expect(page).toHaveURL(new RegExp(`check_out=${heroOut}`))
+
+  await page.getByRole('link', { name: 'დეტალების ნახვა' }).first().click()
+  await expect(page).toHaveURL(new RegExp(`check_in=${heroIn}`))
+  await expect(page).toHaveURL(new RegExp(`check_out=${heroOut}`))
+  await expect(page.getByText('600.00 ₾')).toBeVisible()
+
+  // სასტუმროების ფილტრები და ინტერაქტიული რუკის რეჟიმი
+  await page.goto('/hotels')
   await expect(page.getByRole('heading', { name: 'სოლოლაკის ეზო' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'ბათუმი პანორამა' })).toBeVisible()
 
+  await page.getByRole('button', { name: 'რუკა', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'სასტუმროების ინტერაქტიული რუკა' })).toBeVisible()
+  await expect(page.locator('.darchi-map-pin')).toHaveCount(2)
+
+  await page.getByRole('button', { name: 'სია', exact: true }).click()
   await page.getByLabel('ქალაქი').selectOption('2')
   await expect(page).toHaveURL(/city=2/)
   await page.getByLabel('აუზი').click()
@@ -451,28 +493,13 @@ test('filters hotels by city, amenity, and rating, and preserves room search dat
 
   await expect(page.getByRole('heading', { name: 'ბათუმი პანორამა' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'სოლოლაკის ეზო' })).toHaveCount(0)
-
-  const checkIn = isoDaysFromToday(15)
-  const checkOut = isoDaysFromToday(18)
-
-  await page.goto('/rooms')
-  await page.getByLabel('შესვლა').fill(checkIn)
-  await page.getByLabel('გასვლა').fill(checkOut)
-  await page.getByRole('button', { name: 'ძებნა' }).click()
-
-  await page.getByRole('link', { name: 'დეტალების ნახვა' }).first().click()
-  await expect(page).toHaveURL(new RegExp(`check_in=${checkIn}`))
-  await expect(page).toHaveURL(new RegExp(`check_out=${checkOut}`))
-  await expect(page.getByText('600.00 ₾')).toBeVisible()
 })
 
-test('completes full guest flow: sign in, favorite, book room, cancel upcoming, and submit review', async ({ page }) => {
+test('completes full guest flow: demo sign in, favorite, book room, voucher link, cancel upcoming, and submit review', async ({ page }) => {
   await setupApiMocks(page)
   await page.goto('/login')
 
-  await page.getByLabel('მომხმარებლის სახელი').fill('demo_guest')
-  await page.getByLabel('პაროლი', { exact: true }).fill('DemoPass123!')
-  await page.getByRole('button', { name: 'შესვლა' }).click()
+  await page.getByRole('button', { name: 'სტუმრის დემო' }).click()
 
   await expect(page).toHaveURL(/\/profile/)
   await expect(page.getByRole('heading', { name: /გამარჯობა, ნინო/ })).toBeVisible()
@@ -491,6 +518,8 @@ test('completes full guest flow: sign in, favorite, book room, cancel upcoming, 
   await expect(page.getByRole('status').filter({ hasText: 'მოთხოვნა #555 გაიგზავნა' })).toBeVisible()
 
   await page.goto('/profile?tab=bookings')
+  const voucherLink = page.getByRole('link', { name: 'PDF ქვითარი' }).first()
+  await expect(voucherLink).toHaveAttribute('href', '/api/bookings/101/voucher/?lang=ka')
   await page.getByRole('button', { name: 'ჯავშნის გაუქმება' }).click()
   await page.getByRole('button', { name: 'გაუქმების დადასტურება' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'ჯავშანი გაუქმდა' })).toBeVisible()

@@ -9,9 +9,11 @@ from .models import Booking, Review
 class BookingSerializer(serializers.ModelSerializer):
     hotel = serializers.IntegerField(source='room.hotel_id', read_only=True)
     hotel_name = serializers.CharField(source='room.hotel.name', read_only=True)
+    hotel_name_en = serializers.CharField(source='room.hotel.name_en', read_only=True)
     hotel_photo = serializers.ImageField(source='room.hotel.photo', read_only=True)
     city = CitySerializer(source='room.hotel.city', read_only=True)
     room_name = serializers.CharField(source='room.name', read_only=True)
+    room_name_en = serializers.CharField(source='room.name_en', read_only=True)
     room_photo = serializers.ImageField(source='room.photo', read_only=True)
     status_display = serializers.CharField(
         source='get_status_display',
@@ -27,8 +29,10 @@ class BookingSerializer(serializers.ModelSerializer):
             'hotel',
             'room',
             'room_name',
+            'room_name_en',
             'room_photo',
             'hotel_name',
+            'hotel_name_en',
             'hotel_photo',
             'city',
             'contact_name',

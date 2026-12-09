@@ -105,7 +105,9 @@ class HotelListView(ListAPIView):
         if search:
             hotels = hotels.filter(
                 Q(name__icontains=search)
+                | Q(name_en__icontains=search)
                 | Q(address__icontains=search)
+                | Q(address_en__icontains=search)
                 | Q(city__name__icontains=search)
             )
 
@@ -159,7 +161,9 @@ class RoomListView(ListAPIView):
         if search:
             rooms = rooms.filter(
                 Q(name__icontains=search)
+                | Q(name_en__icontains=search)
                 | Q(hotel__name__icontains=search)
+                | Q(hotel__name_en__icontains=search)
                 | Q(hotel__city__name__icontains=search)
             )
 

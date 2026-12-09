@@ -622,6 +622,153 @@ class Command(BaseCommand):
             },
         ]
 
+        hotel_en_and_coords = {
+            'აივნის ეზო': (
+                'Balcony Courtyard',
+                '18 Lado Asatiani St, Old Tbilisi',
+                'Boutique hotel in Old Tbilisi with a quiet inner courtyard, carved wooden balconies, and bright rooms.',
+                Decimal('41.690812'),
+                Decimal('44.800715'),
+            ),
+            'სოლოლაკის სახლი': (
+                'Sololaki House',
+                '11 Galaktion Tabidze St, Tbilisi',
+                'Restored 19th-century townhouse in Sololaki featuring high ceilings and panoramic city views.',
+                Decimal('41.693145'),
+                Decimal('44.798520'),
+            ),
+            'ზღვის ბულვარი': (
+                'Sea Boulevard Hotel',
+                '24 Ninoshvili St, Batumi',
+                'Contemporary hotel steps from Batumi Boulevard offering sweeping views of the Black Sea.',
+                Decimal('41.651840'),
+                Decimal('41.636890'),
+            ),
+            'მწვანე კონცხის ვილა': (
+                'Green Cape Villa',
+                '7 Mtsvane Kontskhi Hill, Batumi',
+                'Tranquil boutique villa near Batumi Botanical Garden surrounded by subtropical greenery and sea views.',
+                Decimal('41.696720'),
+                Decimal('41.707410'),
+            ),
+            'რიონის სახლი': (
+                'Rioni House',
+                '9 St. Nino St, Kutaisi',
+                'Family-run guesthouse in historic central Kutaisi with a peaceful shaded garden.',
+                Decimal('42.268210'),
+                Decimal('42.705430'),
+            ),
+            'ბაგრატის ეზო': (
+                'Bagrati Courtyard',
+                '4 Ukimerioni Hill, Kutaisi',
+                'Calm family hotel near Bagrati Cathedral offering warm traditional Imeretian hospitality.',
+                Decimal('42.277240'),
+                Decimal('42.704310'),
+            ),
+            'სტეფანწმინდის ქოხი': (
+                'Stepantsminda Lodge',
+                '22 Vazha-Pshavela St, Stepantsminda',
+                'Timber-and-stone mountain boutique lodge with unobstructed views of Mount Kazbek.',
+                Decimal('42.659120'),
+                Decimal('44.643180'),
+            ),
+            'მყინვარის ხედი': (
+                'Glacier View Cabin',
+                '14 Alexander Kazbegi St, Stepantsminda',
+                'Wooden mountain retreat prepared for moderation review.',
+                Decimal('42.662450'),
+                Decimal('44.639810'),
+            ),
+            'ალაზნის ტერასა': (
+                'Alazani Terrace',
+                '16 Kostava St, Sighnaghi',
+                'Romantic boutique hotel beside Sighnaghi fortress walls overlooking the Alazani Valley.',
+                Decimal('41.618620'),
+                Decimal('45.921940'),
+            ),
+            'სიღნაღის მარანი': (
+                'Sighnaghi Wine Cellar',
+                '5 Baratashvili St, Sighnaghi',
+                'Intimate wine hotel on an old Sighnaghi lane with a quiet garden and traditional qvevri cellar.',
+                Decimal('41.616410'),
+                Decimal('45.924120'),
+            ),
+            'ერეკლეს უბანი': (
+                'Erekle Quarter',
+                '19 Erekle II Ave, Telavi',
+                'Kakhetian cobblestone and brick hotel in central Telavi with a vine-covered courtyard.',
+                Decimal('41.919520'),
+                Decimal('45.473140'),
+            ),
+            'ფიჭვნარის პარკი': (
+                'Pine Park Hotel',
+                '31 St. Nino St, Borjomi',
+                'Peaceful pine-forest retreat just minutes from Borjomi Central Mineral Water Park.',
+                Decimal('41.838420'),
+                Decimal('43.394110'),
+            ),
+            'კოხტა შალე': (
+                'Kokhta Chalet',
+                '12 Koba Tsakadze St, Bakuriani',
+                'Cozy alpine timber chalet close to ski lifts with a fireplace lounge and mountain panoramas.',
+                Decimal('41.749810'),
+                Decimal('43.532640'),
+            ),
+            'სვანური კოშკი': (
+                'Svan Tower Guesthouse',
+                '8 Seti Square, Mestia',
+                'Authentic stone guesthouse in Mestia with views of medieval Svan towers and Caucasus peaks.',
+                Decimal('43.044210'),
+                Decimal('42.728940'),
+            ),
+            'ალპური თავშესაფარი': (
+                'Alpine Refuge Gudauri',
+                'Building 3, New Gudauri',
+                'Modern ski-in hotel near the New Gudauri gondola featuring panoramic alpine balconies.',
+                Decimal('42.478120'),
+                Decimal('44.482910'),
+            ),
+            'ლიკანის სახლი': (
+                'Likani House',
+                '45 Meskheti St, Likani, Borjomi',
+                'Quiet family hotel right next to the entrance of Borjomi-Kharagauli National Park.',
+                Decimal('41.829450'),
+                Decimal('43.362180'),
+            ),
+        }
+
+        room_en_map = {
+            'ერთადგილიანი სტანდარტი': ('Standard Single Room', 'Cozy single room with courtyard views and a workspace corner.'),
+            'ორადგილიანი ნომერი აივნით': ('Double Room with Balcony', 'Bright double room with a queen bed and private wooden balcony.'),
+            'საოჯახო ნომერი': ('Family Suite', 'Spacious family room for four guests with two separate sleeping areas.'),
+            'ორადგილიანი თვინი': ('Classic Twin Room', 'Bright twin room with two separate beds overlooking Old Tbilisi.'),
+            'სოლოლაკის დელუქსი': ('Sololaki Deluxe Room', 'Spacious deluxe room with a lounge area and wide balcony.'),
+            'თვინ ნომერი ბულვარის ხედით': ('Twin Room with Boulevard View', 'Two separate beds, balcony, and a calm seaside atmosphere.'),
+            'დელუქს ლუქსი ზღვის ხედით': ('Sea View Deluxe Suite', 'Expansive deluxe suite with floor-to-ceiling windows and a sea-view terrace.'),
+            'სანაპიროს ერთადგილიანი': ('Garden Single Room', 'Peaceful single room facing the lush coastal garden.'),
+            'საოჯახო ზღვის ტერასით': ('Family Sea Terrace Apartment', 'Family apartment featuring a wide terrace and lounge space.'),
+            'სამადგილიანი ეზოს ნომერი': ('Triple Courtyard Room', 'Sunlit triple room with direct access to the inner garden.'),
+            'ორადგილიანი კლასიკი': ('Classic Double Room', 'Comfortable double room right in the historic center.'),
+            'იმერული სტანდარტი': ('Imeretian Standard Double', 'Clean and bright double room overlooking a quiet garden.'),
+            'მყინვარწვერის დელუქსი': ('Mount Kazbek Deluxe', 'Panoramic Caucasus windows paired with warm timber interiors.'),
+            'მთის თვინი': ('Mountain Twin Room', 'Comfortable twin room ideal for hikers and mountain travelers.'),
+            'მთის ხედის ორადგილიანი': ('Mountain View Double', 'Warm wooden interior and private balcony facing the peaks.'),
+            'ველის ხედის ორადგილიანი': ('Valley View Double', 'Cozy double room with a sunny balcony overlooking Kakheti.'),
+            'ვენახის საოჯახო': ('Vineyard Family Room', 'Spacious family room crafted with traditional Kakhetian brick and wood.'),
+            'მარნის ერთადგილიანი': ('Cellar Single Room', 'Calm single room tailored for a relaxing countryside stay.'),
+            'კახური ორადგილიანი': ('Kakhetian Double Room', 'Warmly styled double room in the heart of Telavi.'),
+            'სამადგილიანი ვერანდით': ('Triple Room with Veranda', 'Triple room opening onto a broad sunlit veranda.'),
+            'ტყის ერთადგილიანი': ('Forest Single Room', 'Quiet single room surrounded by fresh pine forest views.'),
+            'ფიჭვნარის საოჯახო': ('Pine Forest Family Room', 'Large family room for five guests with nature views.'),
+            'შალეს საოჯახო აპარტამენტი': ('Chalet Family Apartment', 'Wood-paneled warm family apartment in Bakuriani.'),
+            'კოტეჯის სტუდიო': ('Duplex Cottage Studio', 'Two-level studio suite for friends or larger families.'),
+            'სვანური თვინი': ('Svaneti Twin Room', 'Warm and comfortable twin room overlooking Svaneti peaks.'),
+            'უშბის დელუქსი': ('Ushba Deluxe Room', 'Timber interior and wide windows framing towers and alpine ridges.'),
+            'სათხილამურო დელუქსი': ('Ski Slope Deluxe', 'Modern room with direct views of the ski slopes.'),
+            'ალპური სამადგილიანი': ('Alpine Triple Room', 'Comfortable triple room suited for both winter and summer escapes.'),
+            'ლიკანის ორადგილიანი': ('Likani Park Double', 'Cozy double room situated right beside the national park.'),
+        }
+
         hotel_amenities_map = {
             'აივნის ეზო': ['wifi', 'breakfast', 'ac', 'balcony'],
             'სოლოლაკის სახლი': ['wifi', 'ac', 'balcony', 'scenic-view'],
@@ -646,23 +793,46 @@ class Command(BaseCommand):
         seeded_hotels_by_name = {}
 
         for idx, spec in enumerate(hotel_specs, start=1):
+            en_name, en_address, en_desc, lat, lng = hotel_en_and_coords[spec['name']]
             hotel = Hotel.objects.filter(owner=spec['owner'], name=spec['name']).first()
             if hotel is None:
                 hotel = Hotel.objects.create(
                     owner=spec['owner'],
                     city=spec['city'],
                     name=spec['name'],
+                    name_en=en_name,
                     address=spec['address'],
+                    address_en=en_address,
                     description=spec['description'],
+                    description_en=en_desc,
+                    latitude=lat,
+                    longitude=lng,
                     photo=_load_asset(spec['photo'], f'h{idx}'),
                     is_active=True,
                     publication_status=spec['status'],
                 )
-            elif refresh_photos or _is_old_placeholder(hotel.photo):
-                old_photo = hotel.photo
-                hotel.photo = _load_asset(spec['photo'], f'h{idx}')
-                hotel.save(update_fields=['photo'])
-                schedule_file_delete(old_photo)
+            else:
+                updates = []
+                if not hotel.name_en:
+                    hotel.name_en = en_name
+                    updates.append('name_en')
+                if not hotel.address_en:
+                    hotel.address_en = en_address
+                    updates.append('address_en')
+                if not hotel.description_en:
+                    hotel.description_en = en_desc
+                    updates.append('description_en')
+                if hotel.latitude is None or hotel.longitude is None:
+                    hotel.latitude = lat
+                    hotel.longitude = lng
+                    updates.extend(['latitude', 'longitude'])
+                if refresh_photos or _is_old_placeholder(hotel.photo):
+                    old_photo = hotel.photo
+                    hotel.photo = _load_asset(spec['photo'], f'h{idx}')
+                    updates.append('photo')
+                    schedule_file_delete(old_photo)
+                if updates:
+                    hotel.save(update_fields=updates)
 
             if not hotel.amenities.exists():
                 slugs = hotel_amenities_map.get(hotel.name, ['wifi'])
@@ -688,6 +858,7 @@ class Command(BaseCommand):
             for r_spec in spec['rooms']:
                 room_photo_asset = r_spec['photo']
                 room_gallery_asset = r_spec['gallery']
+                r_en_name, r_en_desc = room_en_map[r_spec['name']]
                 room_fields = {
                     k: v for k, v in r_spec.items() if k not in ('photo', 'gallery')
                 }
@@ -698,15 +869,27 @@ class Command(BaseCommand):
                 if room is None:
                     room = Room.objects.create(
                         hotel=hotel,
+                        name_en=r_en_name,
+                        description_en=r_en_desc,
                         photo=_load_asset(room_photo_asset, f'h{idx}-r{r_spec["room_number"]}'),
                         is_active=True,
                         **room_fields,
                     )
-                elif refresh_photos or _is_old_placeholder(room.photo):
-                    old_room_photo = room.photo
-                    room.photo = _load_asset(room_photo_asset, f'h{idx}-r{r_spec["room_number"]}')
-                    room.save(update_fields=['photo'])
-                    schedule_file_delete(old_room_photo)
+                else:
+                    r_updates = []
+                    if not room.name_en:
+                        room.name_en = r_en_name
+                        r_updates.append('name_en')
+                    if not room.description_en:
+                        room.description_en = r_en_desc
+                        r_updates.append('description_en')
+                    if refresh_photos or _is_old_placeholder(room.photo):
+                        old_room_photo = room.photo
+                        room.photo = _load_asset(room_photo_asset, f'h{idx}-r{r_spec["room_number"]}')
+                        r_updates.append('photo')
+                        schedule_file_delete(old_room_photo)
+                    if r_updates:
+                        room.save(update_fields=r_updates)
 
                 gallery_caption = f'{room.name} — დამატებითი ხედი'
                 existing_rphoto = room.gallery.filter(caption=gallery_caption).first()

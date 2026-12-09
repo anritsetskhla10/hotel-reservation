@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 
 import RoomCard from '../components/RoomCard'
 import { getJson } from '../lib/api'
+import { todayInTbilisi } from '../lib/bookingDates'
 import { useI18n } from '../lib/i18nContext'
 import type { City, Room } from '../types/api'
 
@@ -33,9 +34,39 @@ const textLink =
 
 export default function HomePage() {
   const { locale, t, cityName } = useI18n()
+  const navigate = useNavigate()
   const [cities, setCities] = useState<City[]>([])
   const [rooms, setRooms] = useState<Room[] | null>(null)
   const [roomsError, setRoomsError] = useState(false)
+  const [searchCity, setSearchCity] = useState('')
+  const [searchCheckIn, setSearchCheckIn] = useState('')
+  const [searchCheckOut, setSearchCheckOut] = useState('')
+  const [searchGuests, setSearchGuests] = useState('2')
+  const [searchError, setSearchError] = useState('')
+  const today = todayInTbilisi()
+
+  function handleQuickSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if ((searchCheckIn && !searchCheckOut) || (!searchCheckIn && searchCheckOut)) {
+      setSearchError(t('მიუთითეთ შესვლისა და გასვლის ორივე თარიღი.', 'Please select both check-in and check-out dates.'))
+      return
+    }
+    if (searchCheckIn && searchCheckIn < today) {
+      setSearchError(t('შესვლის თარიღი წარსულში არ უნდა იყოს.', 'Check-in date cannot be in the past.'))
+      return
+    }
+    if (searchCheckIn && searchCheckOut && searchCheckOut <= searchCheckIn) {
+      setSearchError(t('გასვლის თარიღი შესვლაზე გვიან უნდა იყოს.', 'Check-out date must be after check-in.'))
+      return
+    }
+    setSearchError('')
+    const params = new URLSearchParams()
+    if (searchCity) params.set('city', searchCity)
+    if (searchCheckIn) params.set('check_in', searchCheckIn)
+    if (searchCheckOut) params.set('check_out', searchCheckOut)
+    if (searchGuests && Number(searchGuests) >= 1) params.set('guests', searchGuests)
+    navigate(params.size > 0 ? `/rooms?${params}` : '/rooms')
+  }
 
   const stays = [
     {
@@ -118,6 +149,73 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+
+        <form
+          onSubmit={handleQuickSearch}
+          aria-label={t('ნომრების სწრაფი ძებნა', 'Quick room search')}
+          className="relative z-10 mx-auto -mt-6 max-w-5xl rounded-2xl border border-surface-border bg-white p-4 shadow-md sm:-mt-8 sm:p-5"
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_0.7fr_auto] lg:items-end">
+            <label className="space-y-1 text-sm font-medium">
+              <span>{t('ქალაქი', 'City')}</span>
+              <select
+                name="city"
+                value={searchCity}
+                onChange={(event) => setSearchCity(event.target.value)}
+                className="d-control font-normal"
+              >
+                <option value="">{t('ყველა ქალაქი', 'All cities')}</option>
+                {cities.map((city) => (
+                  <option key={city.id} value={String(city.id)}>{cityName(city.name)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              <span>{t('შესვლა', 'Check-in')}</span>
+              <input
+                name="check_in"
+                type="date"
+                min={today}
+                value={searchCheckIn}
+                onChange={(event) => {
+                  setSearchCheckIn(event.target.value)
+                  setSearchError('')
+                }}
+                className="d-control font-normal"
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              <span>{t('გასვლა', 'Check-out')}</span>
+              <input
+                name="check_out"
+                type="date"
+                min={searchCheckIn || today}
+                value={searchCheckOut}
+                onChange={(event) => {
+                  setSearchCheckOut(event.target.value)
+                  setSearchError('')
+                }}
+                className="d-control font-normal"
+              />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              <span>{t('სტუმრები', 'Guests')}</span>
+              <input
+                name="guests"
+                type="number"
+                min="1"
+                max="12"
+                value={searchGuests}
+                onChange={(event) => setSearchGuests(event.target.value)}
+                className="d-control font-normal"
+              />
+            </label>
+            <button type="submit" className="d-button w-full sm:col-span-2 lg:col-span-1 lg:px-6">
+              {t('ძებნა', 'Search')}
+            </button>
+          </div>
+          {searchError && <p role="alert" className="mt-2.5 text-sm text-red-700">{searchError}</p>}
+        </form>
       </section>
 
       <section aria-labelledby="destinations-title" className={`${pageWidth} space-y-5 pb-10 sm:pb-14`}>

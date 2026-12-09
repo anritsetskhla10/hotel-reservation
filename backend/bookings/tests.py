@@ -653,3 +653,60 @@ class BookingServiceAndAPITests(HotelsTestMixin, TestCase):
         self.assertEqual(data['reviews_count'], 2)
         self.assertEqual(data['top_hotels'][0]['revenue'], '600.00')
         self.assertEqual(data['top_hotels'][0]['average_rating'], 4.0)
+
+    def test_booking_voucher_pdf_permissions_and_languages(self):
+        today = timezone.localdate()
+        confirmed = Booking.objects.create(
+            user=self.guest,
+            room=self.room,
+            contact_name='ნინო კაპანაძე',
+            contact_phone='+995599300400',
+            check_in=today + timedelta(days=5),
+            check_out=today + timedelta(days=8),
+            price_per_night=self.room.price_per_night,
+            total_price=self.room.price_per_night * 3,
+            status=Booking.Status.CONFIRMED,
+        )
+        pending = Booking.objects.create(
+            user=self.guest,
+            room=self.room,
+            contact_name='ნინო კაპანაძე',
+            contact_phone='+995599300400',
+            check_in=today + timedelta(days=12),
+            check_out=today + timedelta(days=14),
+            price_per_night=self.room.price_per_night,
+            total_price=self.room.price_per_night * 2,
+            status=Booking.Status.PENDING,
+        )
+
+        voucher_url = reverse('bookings:booking-voucher', args=[confirmed.pk])
+
+        # ანონიმურ სტუმარს წვდომა არ აქვს
+        self.assertEqual(self.client.get(voucher_url).status_code, status.HTTP_403_FORBIDDEN)
+
+        # სხვა მომხმარებელს 404 უბრუნდება
+        self.client.force_login(self.other_owner)
+        self.assertEqual(self.client.get(voucher_url).status_code, status.HTTP_404_NOT_FOUND)
+
+        # სტუმარი იღებს PDF ვაუჩერს როგორც KA, ისე EN ენაზე
+        self.client.force_login(self.guest)
+        ka_pdf = self.client.get(voucher_url)
+        self.assertEqual(ka_pdf.status_code, status.HTTP_200_OK)
+        self.assertEqual(ka_pdf['Content-Type'], 'application/pdf')
+        self.assertIn(f'darchi-booking-{confirmed.pk}.pdf', ka_pdf['Content-Disposition'])
+        self.assertTrue(ka_pdf.content.startswith(b'%PDF-'))
+
+        en_pdf = self.client.get(voucher_url, {'lang': 'en'})
+        self.assertEqual(en_pdf.status_code, status.HTTP_200_OK)
+        self.assertEqual(en_pdf['Content-Type'], 'application/pdf')
+        self.assertTrue(en_pdf.content.startswith(b'%PDF-'))
+
+        # არადადასტურებულ ჯავშანზე 409 ბრუნდება
+        pending_url = reverse('bookings:booking-voucher', args=[pending.pk])
+        self.assertEqual(self.client.get(pending_url).status_code, status.HTTP_409_CONFLICT)
+
+        # სასტუმროს მფლობელსაც შეუძლია დადასტურებული ჯავშნის ვაუჩერის გადმოწერა
+        self.client.force_login(self.owner)
+        owner_pdf = self.client.get(voucher_url, {'lang': 'en'})
+        self.assertEqual(owner_pdf.status_code, status.HTTP_200_OK)
+        self.assertTrue(owner_pdf.content.startswith(b'%PDF-'))

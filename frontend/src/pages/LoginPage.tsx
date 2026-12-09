@@ -20,18 +20,16 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submitCredentials(username: FormDataEntryValue | string | null, password: FormDataEntryValue | string | null) {
     if (submitting) return
 
-    const fields = new FormData(event.currentTarget)
     setSubmitting(true)
     setError('')
 
     try {
       const response = await postWithCsrf('/api/auth/login/', {
-        username: fields.get('username'),
-        password: fields.get('password'),
+        username,
+        password,
       })
 
       if (response.status === 400) {
@@ -63,8 +61,14 @@ export default function LoginPage() {
     }
   }
 
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    await submitCredentials(fields.get('username'), fields.get('password'))
+  }
+
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
+    <main className="mx-auto max-w-md space-y-4 px-4 py-10">
       <form
         onSubmit={handleSubmit}
         className="d-panel space-y-4 sm:p-7"
@@ -117,6 +121,38 @@ export default function LoginPage() {
           </Link>
         </p>
       </form>
+
+      <section aria-labelledby="demo-login-title" className="d-panel space-y-3 sm:p-6">
+        <div className="space-y-1">
+          <h2 id="demo-login-title" className="text-sm font-semibold text-ink">
+            {t('სწრაფი დემო შესვლა', 'Instant demo access')}
+          </h2>
+          <p className="text-xs leading-relaxed text-stone-600">
+            {t(
+              'დატესტე სრული სისტემა ერთი კლიკით რეგისტრაციის გარეშე.',
+              'Try the full guest booking or hotel owner dashboard with one click.',
+            )}
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void submitCredentials('demo_guest', 'DemoGuest!2026')}
+            className="d-button d-secondary w-full text-xs"
+          >
+            {t('სტუმრის დემო', 'Demo Guest')}
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void submitCredentials('demo_owner', 'DemoOwner!2026')}
+            className="d-button d-secondary w-full text-xs"
+          >
+            {t('მფლობელის დემო', 'Demo Owner')}
+          </button>
+        </div>
+      </section>
     </main>
   )
 }

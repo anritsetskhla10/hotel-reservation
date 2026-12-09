@@ -7,8 +7,11 @@ import type { Hotel } from '../types/api'
 export default function HotelCard({ hotel }: { hotel: Hotel }) {
   const navigate = useNavigate()
   const { user, favoriteIds, toggleFavorite } = useAuth()
-  const { t, cityName, amenityName } = useI18n()
+  const { t, localized, cityName, amenityName } = useI18n()
   const isFavorite = favoriteIds.has(hotel.id)
+  const displayName = localized(hotel.name, hotel.name_en)
+  const displayAddress = localized(hotel.address, hotel.address_en)
+  const displayDescription = localized(hotel.description, hotel.description_en)
 
   function handleFavoriteClick() {
     if (!user) {
@@ -22,7 +25,7 @@ export default function HotelCard({ hotel }: { hotel: Hotel }) {
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-white">
       <div className="relative aspect-4/3 shrink-0 overflow-hidden bg-soft">
         {hotel.photo ? (
-          <img src={hotel.photo} alt={hotel.name} loading="lazy" className="size-full object-cover" />
+          <img src={hotel.photo} alt={displayName} loading="lazy" className="size-full object-cover" />
         ) : (
           <div className="grid size-full place-items-center text-sm text-stone-600">
             {t('ფოტო არ არის', 'No photo')}
@@ -34,8 +37,8 @@ export default function HotelCard({ hotel }: { hotel: Hotel }) {
           aria-pressed={isFavorite}
           aria-label={
             isFavorite
-              ? t(`${hotel.name} — რჩეულებიდან ამოღება`, `Remove ${hotel.name} from favorites`)
-              : t(`${hotel.name} — რჩეულებში დამატება`, `Add ${hotel.name} to favorites`)
+              ? t(`${displayName} — რჩეულებიდან ამოღება`, `Remove ${displayName} from favorites`)
+              : t(`${displayName} — რჩეულებში დამატება`, `Add ${displayName} to favorites`)
           }
           className="absolute right-2.5 top-2.5 grid size-10 place-items-center rounded-full bg-white/95 text-lg shadow-sm ring-1 ring-stone-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-brand"
         >
@@ -55,9 +58,9 @@ export default function HotelCard({ hotel }: { hotel: Hotel }) {
             </p>
           )}
         </div>
-        <h2 className="text-lg font-semibold leading-snug">{hotel.name}</h2>
-        <p className="text-sm leading-relaxed text-stone-600">{hotel.address}</p>
-        <p className="line-clamp-3 text-sm leading-relaxed text-stone-700">{hotel.description}</p>
+        <h2 className="text-lg font-semibold leading-snug">{displayName}</h2>
+        <p className="text-sm leading-relaxed text-stone-600">{displayAddress}</p>
+        <p className="line-clamp-3 text-sm leading-relaxed text-stone-700">{displayDescription}</p>
         {hotel.amenities.length > 0 && (
           <ul className="flex flex-wrap gap-1.5 pt-1" aria-label={t('კეთილმოწყობა', 'Amenities')}>
             {hotel.amenities.slice(0, 3).map((amenity) => (

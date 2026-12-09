@@ -14,7 +14,16 @@ from accounts.permissions import IsSiteUser
 from .models import Amenity, Hotel, Room
 from .validators import schedule_file_delete
 
-HOTEL_MODERATION_FIELDS = ('name', 'city', 'address', 'description', 'photo')
+HOTEL_MODERATION_FIELDS = (
+    'name',
+    'name_en',
+    'city',
+    'address',
+    'address_en',
+    'description',
+    'description_en',
+    'photo',
+)
 
 
 def _normalize_field_value(value):
@@ -37,10 +46,20 @@ class MyHotelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Hotel
         fields = (
-            'id', 'name', 'city', 'city_name', 'address', 'description', 'photo',
+            'id', 'name', 'name_en', 'city', 'city_name', 'address', 'address_en',
+            'description', 'description_en', 'latitude', 'longitude', 'photo',
             'amenities', 'is_active', 'publication_status', 'publication_status_display',
         )
         read_only_fields = ('id', 'is_active', 'publication_status')
+
+    def validate(self, attrs):
+        latitude = attrs.get('latitude', self.instance.latitude if self.instance else None)
+        longitude = attrs.get('longitude', self.instance.longitude if self.instance else None)
+        if (latitude is None) != (longitude is None):
+            raise serializers.ValidationError({
+                'latitude': 'მიუთითეთ როგორც განედი, ისე გრძედი (ან დატოვეთ ორივე ცარიელი).',
+            })
+        return attrs
 
 
 # საკუთარი სასტუმროების სია და დამატება
@@ -130,9 +149,9 @@ class MyRoomSerializer(serializers.ModelSerializer):
     class Meta:
         model = Room
         fields = (
-            'id', 'room_number', 'name', 'room_type', 'room_type_display',
-            'description', 'price_per_night', 'capacity', 'photo', 'is_active',
-            'is_featured',
+            'id', 'room_number', 'name', 'name_en', 'room_type', 'room_type_display',
+            'description', 'description_en', 'price_per_night', 'capacity', 'photo',
+            'is_active', 'is_featured',
         )
         read_only_fields = ('id', 'is_active')
 

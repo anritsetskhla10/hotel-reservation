@@ -844,3 +844,47 @@ class OwnerManagementAPITests(HotelsTestMixin, TestCase):
         self.assertEqual(sorted_hotels.json()[0]['id'], self.other_hotel.pk)
         self.assertEqual(sorted_hotels.json()[0]['average_rating'], 5.0)
         self.assertEqual(sorted_hotels.json()[0]['reviews_count'], 1)
+
+    def test_coordinates_validation_and_english_fields_search(self):
+        self.client.force_login(self.owner)
+        edit_url = reverse('hotels:my-hotel-edit', args=[self.hotel.pk])
+
+        # მხოლოდ განედის მითითება გრძედის გარეშე უნდა დაიბლოკოს
+        partial = self.client.patch(
+            edit_url,
+            {'latitude': '41.690812'},
+            format='json',
+        )
+        self.assertEqual(partial.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('latitude', partial.json())
+
+        # სწორი კოორდინატები და ინგლისური ველები
+        updated = self.client.patch(
+            edit_url,
+            {
+                'latitude': '41.690812',
+                'longitude': '44.800715',
+            },
+            format='json',
+        )
+        self.assertEqual(updated.status_code, status.HTTP_200_OK)
+        self.hotel.refresh_from_db()
+        self.assertEqual(self.hotel.publication_status, Hotel.PublicationStatus.PUBLISHED)
+        self.assertEqual(str(self.hotel.latitude), '41.690812')
+        self.assertEqual(str(self.hotel.longitude), '44.800715')
+
+        self.hotel.name_en = 'Sololaki Boutique Yard'
+        self.hotel.address_en = '18 Asatiani St'
+        self.hotel.save(update_fields=['name_en', 'address_en'])
+        self.room.name_en = 'Sunny Balcony Room'
+        self.room.save(update_fields=['name_en'])
+
+        hotel_search = self.client.get(reverse('hotels:hotel-list'), {'search': 'Sololaki'})
+        self.assertEqual([h['id'] for h in hotel_search.json()], [self.hotel.pk])
+        self.assertEqual(hotel_search.json()[0]['name_en'], 'Sololaki Boutique Yard')
+        self.assertEqual(hotel_search.json()[0]['latitude'], '41.690812')
+
+        room_search = self.client.get(reverse('hotels:room-list'), {'search': 'Sunny Balcony'})
+        self.assertEqual([r['id'] for r in room_search.json()], [self.room.pk])
+        self.assertEqual(room_search.json()[0]['name_en'], 'Sunny Balcony Room')
+        self.assertEqual(room_search.json()[0]['hotel_name_en'], 'Sololaki Boutique Yard')

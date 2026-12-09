@@ -10,10 +10,15 @@ import OwnerGallery from '../components/OwnerGallery'
 type MyHotel = {
   id: number
   name: string
+  name_en?: string
   city: number
   city_name: string
   address: string
+  address_en?: string
   description: string
+  description_en?: string
+  latitude?: string | null
+  longitude?: string | null
   photo: string | null
   amenities: number[]
   is_active: boolean
@@ -182,6 +187,8 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
     city: t('ქალაქი', 'City'),
     address: t('მისამართი', 'Address'),
     description: t('აღწერა', 'Description'),
+    latitude: t('განედი (Latitude)', 'Latitude'),
+    longitude: t('გრძედი (Longitude)', 'Longitude'),
     photo: t('მთავარი ფოტო', 'Cover photo'),
   }
 
@@ -195,6 +202,10 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
     const hasNewPhoto = photo instanceof File && Boolean(photo.name)
     if (hotel && !hasNewPhoto) data.delete('photo')
     if (hotel) data.set('is_active', String(data.has('is_active')))
+    const rawLat = String(data.get('latitude') ?? '').trim()
+    const rawLng = String(data.get('longitude') ?? '').trim()
+    if (!rawLat) data.delete('latitude')
+    if (!rawLng) data.delete('longitude')
     const selectedAmenityIds = data.getAll('amenities').map((value) => Number(value)).filter(Number.isInteger)
     setSubmitting(true)
     setSubmitError('')
@@ -208,6 +219,8 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
             city: Number(data.get('city')),
             address: String(data.get('address') ?? ''),
             description: String(data.get('description') ?? ''),
+            latitude: rawLat || null,
+            longitude: rawLng || null,
             is_active: data.get('is_active') === 'true',
             amenities: selectedAmenityIds,
           })
@@ -282,6 +295,14 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
           <label className="space-y-1 text-sm sm:col-span-2">
             <span>{t('აღწერა', 'Description')}</span>
             <textarea name="description" rows={4} defaultValue={hotel?.description} required className={inputClass} />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>{t('განედი / Latitude (არასავალდებულო)', 'Latitude (optional)')}</span>
+            <input name="latitude" type="number" step="0.000001" min="-90" max="90" placeholder="41.690812" defaultValue={hotel?.latitude ?? ''} className={inputClass} />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>{t('გრძედი / Longitude (არასავალდებულო)', 'Longitude (optional)')}</span>
+            <input name="longitude" type="number" step="0.000001" min="-180" max="180" placeholder="44.800715" defaultValue={hotel?.longitude ?? ''} className={inputClass} />
           </label>
           {amenities.length > 0 && (
             <fieldset className="space-y-2 sm:col-span-2">
