@@ -157,7 +157,7 @@ function RoomDetails({ id }: { id: string }) {
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-5">
-              <div className="overflow-hidden rounded-xl border border-surface-border bg-white">
+              <div className="overflow-hidden rounded-xl border border-surface-border bg-surface">
                 <PhotoGallery name={localized(room.name, room.name_en)} cover={room.photo} photos={room.gallery} />
               </div>
               <section className="d-panel space-y-3">

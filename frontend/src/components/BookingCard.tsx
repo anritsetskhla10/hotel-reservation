@@ -5,8 +5,8 @@ import type { Booking } from '../types/api'
 
 const statusStyles: Record<Booking['status'], string> = {
   confirmed: 'bg-soft text-brand',
-  pending: 'bg-amber-100 text-amber-900',
-  rejected: 'bg-rose-100 text-rose-900',
+  pending: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300',
+  rejected: 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300',
   cancelled: 'bg-stone-100 text-stone-700',
 }
 

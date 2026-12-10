@@ -18,7 +18,7 @@ export default function RoomCard({ room }: { room: Room }) {
     : `/rooms/${room.id}`
 
   return (
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-white">
+    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-surface">
       <div className="aspect-4/3 shrink-0 overflow-hidden bg-soft">
         {room.photo ? (
           <img src={room.photo} alt={displayRoomName} loading="lazy" className="size-full object-cover" />

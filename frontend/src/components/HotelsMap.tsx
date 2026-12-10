@@ -87,7 +87,7 @@ export default function HotelsMap({
       cityEl.style.margin = '0 0 2px'
       cityEl.style.fontSize = '12px'
       cityEl.style.fontWeight = '600'
-      cityEl.style.color = '#215b45'
+      cityEl.style.color = 'var(--color-brand)'
       popupRoot.appendChild(cityEl)
 
       const titleEl = document.createElement('p')
@@ -95,14 +95,14 @@ export default function HotelsMap({
       titleEl.style.margin = '0 0 4px'
       titleEl.style.fontSize = '14px'
       titleEl.style.fontWeight = '700'
-      titleEl.style.color = '#1c1917'
+      titleEl.style.color = 'var(--color-ink)'
       popupRoot.appendChild(titleEl)
 
       const addressEl = document.createElement('p')
       addressEl.textContent = localized(hotel.address, hotel.address_en)
       addressEl.style.margin = '0 0 8px'
       addressEl.style.fontSize = '12px'
-      addressEl.style.color = '#57534e'
+      addressEl.style.color = 'var(--color-stone-600)'
       popupRoot.appendChild(addressEl)
 
       if (!single) {
@@ -112,7 +112,7 @@ export default function HotelsMap({
         linkEl.style.display = 'inline-block'
         linkEl.style.fontSize = '12px'
         linkEl.style.fontWeight = '600'
-        linkEl.style.color = '#215b45'
+        linkEl.style.color = 'var(--color-brand)'
         linkEl.style.textDecoration = 'underline'
         linkEl.addEventListener('click', (event) => {
           event.preventDefault()

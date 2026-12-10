@@ -193,8 +193,8 @@ function getPages(locale: 'ka' | 'en'): Record<PageKey, InfoContent> {
             body: 'Protects every form submission (registration, login, bookings, hotel management, reviews, and favorites) against Cross-Site Request Forgery attacks.',
           },
           {
-            heading: 'Language preference (localStorage)',
-            body: 'We store your chosen interface language (KA or EN) locally in your browser so your preference persists between visits.',
+            heading: 'Language & theme preferences (localStorage)',
+            body: 'We store your chosen interface language (KA or EN) and color theme (light or dark) locally in your browser so your preferences persist between visits.',
           },
         ],
       },
@@ -373,8 +373,8 @@ function getPages(locale: 'ka' | 'en'): Record<PageKey, InfoContent> {
           body: 'იცავს ყველა მოთხოვნას (რეგისტრაცია, შესვლა, ჯავშნები, სასტუმროს მართვა, შეფასებები, რჩეულები) Cross-Site Request Forgery შეტევებისგან.',
         },
         {
-          heading: 'ენის არჩევანი (localStorage)',
-          body: 'ბრაუზერის ლოკალურ მეხსიერებაში ინახება თქვენ მიერ არჩეული ინტერფეისის ენა (KA ან EN), რათა მომდევნო ვიზიტზე ხელახლა არჩევა აღარ დაგჭირდეთ.',
+          heading: 'ენისა და თემის არჩევანი (localStorage)',
+          body: 'ბრაუზერის ლოკალურ მეხსიერებაში ინახება თქვენ მიერ არჩეული ენა (KA ან EN) და თემა (ღია ან მუქი), რათა მომდევნო ვიზიტზე ხელახლა არჩევა აღარ დაგჭირდეთ.',
         },
       ],
     },

@@ -166,7 +166,7 @@ export default function HotelsPage() {
         <div
           role="group"
           aria-label={t('ჩვენების რეჟიმი', 'Display mode')}
-          className="inline-flex rounded-lg border border-surface-border bg-white p-1"
+          className="inline-flex rounded-lg border border-surface-border bg-surface p-1"
         >
           <button
             type="button"

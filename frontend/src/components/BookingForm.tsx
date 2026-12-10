@@ -125,7 +125,7 @@ export default function BookingForm({
 
   if (booking) {
     return (
-      <div role="status" className="space-y-2 rounded-2xl border border-green-200 bg-white p-5">
+      <div role="status" className="space-y-2 rounded-2xl border border-brand/40 bg-surface p-5">
         <p>
           {t(
             `მოთხოვნა #${booking.id} გაიგზავნა. სტატუსი: ${booking.status_display}. ჯამი ${booking.total_price} ₾.`,

@@ -98,7 +98,7 @@ function HotelDetails({ id }: { id: string }) {
           </header>
 
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <div className="min-w-0 overflow-hidden rounded-xl border border-surface-border bg-white">
+            <div className="min-w-0 overflow-hidden rounded-xl border border-surface-border bg-surface">
               <PhotoGallery name={localized(hotel.name, hotel.name_en)} cover={hotel.photo} photos={hotel.gallery} />
             </div>
             <section className="d-panel space-y-4">

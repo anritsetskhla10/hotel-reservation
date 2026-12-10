@@ -14,7 +14,7 @@ export function CardGridSkeleton({
         <div
           key={index}
           aria-hidden="true"
-          className="animate-pulse overflow-hidden rounded-xl border border-surface-border bg-white"
+          className="animate-pulse overflow-hidden rounded-xl border border-surface-border bg-surface"
         >
           <div className="aspect-4/3 bg-stone-200/80" />
           <div className="space-y-3 p-4 sm:p-5">
@@ -44,7 +44,7 @@ export function DetailPageSkeleton({ label }: { label: string }) {
       </div>
       <div aria-hidden="true" className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="aspect-video rounded-xl bg-stone-200/80" />
-        <div className="space-y-3 rounded-xl border border-surface-border bg-white p-5">
+        <div className="space-y-3 rounded-xl border border-surface-border bg-surface p-5">
           <div className="h-6 w-40 rounded bg-stone-200" />
           <div className="h-4 w-full rounded bg-stone-200/70" />
           <div className="h-4 w-11/12 rounded bg-stone-200/70" />

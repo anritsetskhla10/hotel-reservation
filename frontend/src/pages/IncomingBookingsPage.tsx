@@ -162,7 +162,7 @@ export default function IncomingBookingsPage() {
           <BookingCard key={booking.id} booking={booking}>
             <p className="text-sm">{t('სტუმარი', 'Guest')} · <strong>{booking.contact_name}</strong></p>
             {isExpiredPending && (
-              <p className="d-notice text-amber-900">
+              <p className="d-notice text-amber-900 dark:text-amber-300">
                 {t('შესვლის თარიღი უკვე გასულია — დადასტურება შეუძლებელია.', 'Check-in date has passed — this request can no longer be confirmed.')}
               </p>
             )}

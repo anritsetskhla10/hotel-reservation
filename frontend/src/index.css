@@ -1,7 +1,10 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-canvas: #f6f6f1;
+  --color-surface: #ffffff;
   --color-ink: #192d25;
   --color-brand: #215b45;
   --color-brand-hover: #184631;
@@ -10,9 +13,29 @@
   --font-sans: "Noto Sans Georgian", "Inter", "Segoe UI", system-ui, sans-serif;
 }
 
+:root.dark {
+  color-scheme: dark;
+  --color-canvas: #0f1613;
+  --color-surface: #16201c;
+  --color-ink: #edf2ef;
+  --color-brand: #38a178;
+  --color-brand-hover: #2d8763;
+  --color-surface-border: #283831;
+  --color-soft: #1d2d26;
+  --color-stone-50: #16201c;
+  --color-stone-100: #1c2823;
+  --color-stone-200: #27362f;
+  --color-stone-300: #364940;
+  --color-stone-400: #556b61;
+  --color-stone-500: #8fa399;
+  --color-stone-600: #a8bbb1;
+  --color-stone-700: #cad8d0;
+  --color-red-700: #f87171;
+}
+
 @layer base {
   body {
-    @apply min-h-screen bg-canvas font-sans text-ink antialiased;
+    @apply min-h-screen bg-canvas font-sans text-ink antialiased transition-colors duration-150;
   }
 
   :where(a, button, summary):focus-visible {
@@ -29,16 +52,16 @@
 
 @layer components {
   .d-panel {
-    @apply min-w-0 rounded-xl border border-surface-border bg-white p-4 sm:p-5;
+    @apply min-w-0 rounded-xl border border-surface-border bg-surface p-4 sm:p-5;
   }
   .d-button {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent bg-brand px-3.5 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60;
   }
   .d-secondary {
-    @apply border-surface-border bg-white text-brand hover:border-brand hover:bg-soft;
+    @apply border-surface-border bg-surface text-brand hover:border-brand hover:bg-soft;
   }
   .d-control {
-    @apply min-h-11 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-ink transition-colors hover:border-stone-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-stone-50 disabled:opacity-60;
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-stone-300 bg-surface px-3 py-2 text-ink transition-colors hover:border-stone-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-stone-50 disabled:opacity-60;
   }
   .d-notice {
     @apply rounded-lg border-l-3 border-brand bg-soft px-3 py-2 text-sm;
@@ -46,4 +69,35 @@
   .d-title {
     @apply text-3xl font-semibold tracking-tight sm:text-4xl;
   }
+}
+
+/* Leaflet რუკის მორგება Dark რეჟიმზე */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.84) contrast(1.06) saturate(0.9);
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: #16201c;
+  color: #edf2ef;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.dark .leaflet-control-zoom a {
+  background: #16201c;
+  color: #edf2ef;
+  border-color: #283831;
+}
+
+.dark .leaflet-control-zoom a:hover {
+  background: #1d2d26;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(22, 32, 28, 0.85);
+  color: #a8bbb1;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #38a178;
 }

@@ -2,17 +2,20 @@ import { Link, NavLink, useLocation } from 'react-router'
 
 import { useAuth } from '../lib/authContext'
 import { useI18n } from '../lib/i18nContext'
+import { useTheme } from '../lib/themeContext'
 
 const linkClass =
   'flex min-h-11 items-center rounded-md px-3 text-sm font-medium ' +
-  'text-stone-700 hover:bg-[#edf1ec] hover:text-brand focus-visible:outline-2 focus-visible:outline-brand ' +
-  'aria-[current=page]:bg-[#edf1ec] aria-[current=page]:text-brand'
+  'text-stone-700 hover:bg-soft hover:text-brand focus-visible:outline-2 focus-visible:outline-brand ' +
+  'aria-[current=page]:bg-soft aria-[current=page]:text-brand'
 
 export default function SiteHeader() {
   const location = useLocation()
   const { user } = useAuth()
   const { locale, setLocale, t } = useI18n()
+  const { theme, toggleTheme } = useTheme()
   const signedIn = user !== null
+  const isDark = theme === 'dark'
 
   const navigation = [
     { path: '/', label: t('მთავარი', 'Home') },
@@ -22,7 +25,7 @@ export default function SiteHeader() {
   ]
 
   return (
-    <header className="relative z-20 border-b border-stone-200 bg-white">
+    <header className="relative z-20 border-b border-surface-border bg-surface transition-colors">
       <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-2.5 px-4 sm:px-6 md:gap-6 lg:px-8">
         <Link to="/" aria-label={t('დარჩი — მთავარი', 'Darchi — Home')}
           className="inline-flex min-h-11 shrink-0 items-center gap-2 text-2xl font-bold leading-none tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-brand">
@@ -33,13 +36,33 @@ export default function SiteHeader() {
         </Link>
 
         <nav aria-label={t('მთავარი ნავიგაცია', 'Main navigation')}
-          className="hidden items-center gap-1 border-l border-stone-200 pl-4 md:flex">
+          className="hidden items-center gap-1 border-l border-surface-border pl-4 md:flex">
           {navigation.map(({ path, label }) => (
             <NavLink key={path} to={path} end={path === '/'} className={linkClass}>{label}</NavLink>
           ))}
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-pressed={isDark}
+            aria-label={isDark ? t('ღია თემაზე გადართვა', 'Switch to light theme') : t('მუქ თემაზე გადართვა', 'Switch to dark theme')}
+            title={isDark ? t('ღია თემა', 'Light mode') : t('მუქი თემა', 'Dark mode')}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-surface-border bg-canvas text-stone-700 transition-colors hover:border-brand hover:text-brand"
+          >
+            {isDark ? (
+              <svg aria-hidden="true" className="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" className="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            )}
+          </button>
+
           <div
             role="group"
             aria-label={t('ენის არჩევა', 'Language switcher')}
@@ -50,7 +73,7 @@ export default function SiteHeader() {
               aria-pressed={locale === 'ka'}
               onClick={() => setLocale('ka')}
               className={`min-h-9 rounded-md px-2.5 transition-colors ${
-                locale === 'ka' ? 'bg-white text-brand shadow-xs' : 'text-stone-600 hover:text-ink'
+                locale === 'ka' ? 'bg-surface text-brand shadow-xs' : 'text-stone-600 hover:text-ink'
               }`}
             >
               KA
@@ -60,7 +83,7 @@ export default function SiteHeader() {
               aria-pressed={locale === 'en'}
               onClick={() => setLocale('en')}
               className={`min-h-9 rounded-md px-2.5 transition-colors ${
-                locale === 'en' ? 'bg-white text-brand shadow-xs' : 'text-stone-600 hover:text-ink'
+                locale === 'en' ? 'bg-surface text-brand shadow-xs' : 'text-stone-600 hover:text-ink'
               }`}
             >
               EN
@@ -75,7 +98,7 @@ export default function SiteHeader() {
 
         <details key={location.key} className="group md:hidden">
           <summary aria-label={t('ნავიგაციის მენიუ', 'Navigation menu')}
-            className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-md border border-stone-300 bg-white hover:border-brand focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+            className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-md border border-stone-300 bg-surface hover:border-brand focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="flex w-4 flex-col gap-1 group-open:hidden">
               <span className="h-px w-full bg-ink" />
               <span className="h-px w-full bg-ink" />
@@ -84,7 +107,7 @@ export default function SiteHeader() {
             <span aria-hidden="true" className="hidden text-xl leading-none group-open:block">×</span>
           </summary>
           <nav aria-label={t('მობილური ნავიგაცია', 'Mobile navigation')}
-            className="absolute inset-x-0 top-full grid gap-1 border-y border-stone-200 bg-white p-4 shadow-sm">
+            className="absolute inset-x-0 top-full grid gap-1 border-y border-surface-border bg-surface p-4 shadow-sm">
             {navigation.map(({ path, label }) => (
               <NavLink key={path} to={path} end={path === '/'} className={linkClass}>{label}</NavLink>
             ))}

@@ -264,7 +264,7 @@ export default function BookingsPage() {
                           className={`min-h-10 min-w-10 rounded-lg border text-sm font-semibold ${
                             star <= reviewRating
                               ? 'border-brand bg-soft text-brand'
-                              : 'border-stone-300 bg-white text-stone-500'
+                              : 'border-stone-300 bg-surface text-stone-500'
                           }`}
                         >
                           ★ {star}

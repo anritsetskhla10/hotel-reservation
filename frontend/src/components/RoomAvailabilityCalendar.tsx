@@ -150,10 +150,10 @@ function CalendarDays({
           : isCheckOut
             ? checkOutStyle
             : inRange
-              ? 'bg-emerald-200 text-emerald-950'
+              ? 'bg-emerald-200 text-emerald-950 dark:bg-emerald-900/70 dark:text-emerald-100'
               : isBooked
-                ? 'bg-red-100 text-red-800'
-                : 'bg-emerald-100 text-emerald-900'
+                ? 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
+                : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
         const dayContent = (
           <span className="flex flex-col items-center leading-tight">
             {day}
@@ -184,8 +184,8 @@ function CalendarDays({
           : endpoint
             ? { label: t('არჩეული თარიღი', 'Selected date'), color }
             : isBooked
-              ? { label: t('დაკავებულია', 'Booked'), color: 'bg-red-100 text-red-800 line-through' }
-              : { label: t('თავისუფალია', 'Available'), color: 'bg-emerald-100 text-emerald-900' }
+              ? { label: t('დაკავებულია', 'Booked'), color: 'bg-red-100 text-red-800 line-through dark:bg-red-950/60 dark:text-red-300' }
+              : { label: t('თავისუფალია', 'Available'), color: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200' }
 
         return (
           <div
@@ -293,10 +293,10 @@ export default function RoomAvailabilityCalendar({
             <li className={`rounded-md px-2 py-1 ${checkOutStyle}`}>{t('გასვლის დღე', 'Check-out')}</li>
           </>
         )}
-        <li className="rounded-md bg-emerald-100 px-2 py-1 text-emerald-900">
+        <li className="rounded-md bg-emerald-100 px-2 py-1 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
           {t('თავისუფალია', 'Available')}
         </li>
-        <li className="rounded-md bg-red-100 px-2 py-1 text-red-800">
+        <li className="rounded-md bg-red-100 px-2 py-1 text-red-800 dark:bg-red-950/60 dark:text-red-300">
           {t('დაკავებულია', 'Booked')}
         </li>
         <li className="rounded-md bg-stone-100 px-2 py-1 text-stone-600">

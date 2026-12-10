@@ -154,7 +154,7 @@ export default function HomePage() {
         <form
           onSubmit={handleQuickSearch}
           aria-label={t('ნომრების სწრაფი ძებნა', 'Quick room search')}
-          className="relative z-10 mx-auto -mt-6 max-w-5xl rounded-2xl border border-surface-border bg-white p-4 shadow-md sm:-mt-8 sm:p-5"
+          className="relative z-10 mx-auto -mt-6 max-w-5xl rounded-2xl border border-surface-border bg-surface p-4 shadow-md sm:-mt-8 sm:p-5"
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_0.7fr_auto] lg:items-end">
             <label className="space-y-1 text-sm font-medium">
@@ -235,7 +235,7 @@ export default function HomePage() {
               return (
                 <li key={city.id}>
                   <Link to={`/hotels?${new URLSearchParams({ city: String(city.id) })}`}
-                    className="group flex h-full flex-col overflow-hidden rounded-lg border border-stone-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+                    className="group flex h-full flex-col overflow-hidden rounded-lg border border-surface-border bg-surface focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
                     {cover && (
                       <div className="overflow-hidden">
                         <img src={cover} alt="" loading="lazy"
@@ -264,7 +264,7 @@ export default function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="stays-title" className="border-y border-[#dce5db] bg-[#edf1ec]">
+      <section aria-labelledby="stays-title" className="border-y border-surface-border bg-soft">
         <div className={`${pageWidth} py-8 sm:py-11`}>
           <h2 id="stays-title" className="text-2xl font-semibold sm:text-3xl">
             {t('შეარჩიე ნომერი მოგზაურობისთვის', 'Find a stay that fits your trip')}
@@ -273,7 +273,7 @@ export default function HomePage() {
             {stays.map((stay) => (
               <li key={stay.title}>
                 <Link to={stay.to}
-                  className="group block h-full rounded-lg border border-[#d8e0d7] bg-white p-4 hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-5">
+                  className="group block h-full rounded-lg border border-surface-border bg-surface p-4 hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-5">
                   <h3 className="flex items-start justify-between gap-2 font-semibold">
                     {stay.title} <span aria-hidden="true" className="text-brand">↗</span>
                   </h3>
@@ -312,7 +312,7 @@ export default function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="booking-guide" className="border-y border-stone-200 bg-white">
+      <section aria-labelledby="booking-guide" className="border-y border-surface-border bg-surface">
         <div className={`${pageWidth} py-8 sm:py-11`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 id="booking-guide" className="text-2xl font-semibold sm:text-3xl">
@@ -322,8 +322,8 @@ export default function HomePage() {
           </div>
           <ol className="mt-4 grid gap-5 sm:grid-cols-3">
             {bookingSteps.map((step, index) => (
-              <li key={step.title} className="flex gap-3 border-t border-stone-200 pt-4">
-                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-[#edf1ec] text-sm font-semibold text-brand">{index + 1}</span>
+              <li key={step.title} className="flex gap-3 border-t border-surface-border pt-4">
+                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-soft text-sm font-semibold text-brand">{index + 1}</span>
                 <div>
                   <h3 className="font-semibold">{step.title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-stone-600">{step.description}</p>
@@ -338,14 +338,14 @@ export default function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[#1c352a] p-5 text-white sm:p-8">
           <div>
             <h2 id="host-title" className="text-2xl font-semibold">{t('გაქვს სასტუმრო?', 'Own a hotel or guesthouse?')}</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-stone-100">
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">
               {t(
                 'დაამატე სასტუმრო და ნომრები. ფოტოებს, შემოსულ ჯავშნებსა და ანალიტიკას პროფილიდან მართავ.',
                 'List your property and rooms. Manage photos, incoming booking requests, and revenue analytics directly from your profile.',
               )}
             </p>
           </div>
-          <Link to="/profile?tab=hotels" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          <Link to="/profile?tab=hotels" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#1c352a] hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             {t('ჩემი სასტუმროები', 'My hotels')} <span aria-hidden="true">→</span>
           </Link>
         </div>

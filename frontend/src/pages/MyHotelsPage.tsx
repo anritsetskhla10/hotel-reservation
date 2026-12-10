@@ -165,7 +165,7 @@ export default function MyHotelsPage() {
 function HotelState({ hotel }: { hotel: MyHotel }) {
   const { t, hotelStatusName } = useI18n()
   return (
-    <span className={`rounded-md px-2 py-1 text-xs font-semibold ${hotel.publication_status === 'pending' ? 'bg-amber-100 text-amber-900' : 'bg-soft text-brand'}`}>
+    <span className={`rounded-md px-2 py-1 text-xs font-semibold ${hotel.publication_status === 'pending' ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-soft text-brand'}`}>
       {hotelStatusName(hotel.publication_status, hotel.publication_status_display)}
       {!hotel.is_active && t(' · გამორთულია', ' · Paused')}
     </span>

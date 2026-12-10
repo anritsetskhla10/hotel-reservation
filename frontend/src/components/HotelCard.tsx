@@ -22,7 +22,7 @@ export default function HotelCard({ hotel }: { hotel: Hotel }) {
   }
 
   return (
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-white">
+    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-surface-border bg-surface">
       <div className="relative aspect-4/3 shrink-0 overflow-hidden bg-soft">
         {hotel.photo ? (
           <img src={hotel.photo} alt={displayName} loading="lazy" className="size-full object-cover" />
@@ -40,9 +40,9 @@ export default function HotelCard({ hotel }: { hotel: Hotel }) {
               ? t(`${displayName} — რჩეულებიდან ამოღება`, `Remove ${displayName} from favorites`)
               : t(`${displayName} — რჩეულებში დამატება`, `Add ${displayName} to favorites`)
           }
-          className="absolute right-2.5 top-2.5 grid size-10 place-items-center rounded-full bg-white/95 text-lg shadow-sm ring-1 ring-stone-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-brand"
+          className="absolute right-2.5 top-2.5 grid size-10 place-items-center rounded-full bg-surface/95 text-lg shadow-sm ring-1 ring-surface-border hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand"
         >
-          <span aria-hidden="true" className={isFavorite ? 'text-rose-600' : 'text-stone-500'}>
+          <span aria-hidden="true" className={isFavorite ? 'text-rose-500' : 'text-stone-500'}>
             {isFavorite ? '♥' : '♡'}
           </span>
         </button>
@@ -78,7 +78,7 @@ export default function HotelCard({ hotel }: { hotel: Hotel }) {
       </div>
       <div className="mt-auto grid shrink-0 grid-cols-2 gap-2 border-t border-surface-border bg-canvas p-3 sm:px-4">
         <Link to={`/hotels/${hotel.id}`}
-          className="grid h-11 min-w-0 place-items-center rounded-md border border-stone-300 bg-white px-1 text-center text-xs font-semibold text-brand hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          className="grid h-11 min-w-0 place-items-center rounded-md border border-stone-300 bg-surface px-1 text-center text-xs font-semibold text-brand hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           {t('დეტალები', 'Details')}
         </Link>
         <Link to={`/rooms?hotel=${hotel.id}`}

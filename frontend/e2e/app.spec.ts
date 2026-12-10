@@ -422,6 +422,15 @@ test('switches language between KA and EN with persistence and renders enriched 
   await expect(page.locator('html')).toHaveAttribute('lang', 'ka')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('სად გინდა დარჩე?')
 
+  // Dark თემაზე გადართვა და reload-ზე შენახვა
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+  await page.getByRole('button', { name: 'მუქ თემაზე გადართვა' }).click()
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+  await page.getByRole('button', { name: 'ღია თემაზე გადართვა' }).click()
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Where would you like to stay?')
