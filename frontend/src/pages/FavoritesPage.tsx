@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import HotelCard from '../components/HotelCard'
+import { CardGridSkeleton } from '../components/SkeletonCards'
 import { getJson } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useI18n } from '../lib/i18nContext'
@@ -31,7 +32,13 @@ export default function FavoritesPage() {
     <section className="space-y-4">
       <h1 className="d-title">{t('რჩეული სასტუმროები', 'Favorite hotels')}</h1>
       {hasError && <p role="alert" className="d-panel">{t('რჩეული სასტუმროების ჩატვირთვა ვერ მოხერხდა.', 'Could not load favorite hotels.')}</p>}
-      {!hasError && hotels === null && <p role="status" className="d-panel">{t('რჩეულები იტვირთება…', 'Loading favorites…')}</p>}
+      {!hasError && hotels === null && (
+        <CardGridSkeleton
+          count={2}
+          label={t('რჩეულები იტვირთება…', 'Loading favorites…')}
+          columnsClass="grid gap-5 sm:grid-cols-2"
+        />
+      )}
       {visibleHotels?.length === 0 && (
         <div className="d-panel space-y-3">
           <p className="text-stone-600">{t('რჩეული სასტუმროები ჯერ არ გაქვს დამატებული.', 'You have not saved any favorite hotels yet.')}</p>

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import FilterSidebar from '../components/FilterSidebar'
 import HotelCard from '../components/HotelCard'
 import Pagination from '../components/Pagination'
+import { CardGridSkeleton } from '../components/SkeletonCards'
 import { getJson } from '../lib/api'
 import { useI18n } from '../lib/i18nContext'
 import type { Amenity, City, Hotel, PaginatedResponse } from '../types/api'
@@ -66,7 +67,7 @@ function HotelResults({
   }, [cityId, search, amenitiesParam, sort, page, viewMode])
 
   if (error) return <p role="alert">{t('სასტუმროების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load hotels.')}</p>
-  if (data === null) return <p role="status">{t('სასტუმროები იტვირთება…', 'Loading hotels…')}</p>
+  if (data === null) return <CardGridSkeleton count={6} label={t('სასტუმროები იტვირთება…', 'Loading hotels…')} />
   if (data.results.length === 0) return <p>{t('სასტუმროები ვერ მოიძებნა.', 'No hotels found.')}</p>
 
   return (

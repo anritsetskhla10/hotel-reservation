@@ -9,9 +9,11 @@ type ManagedRoom = {
   id: number
   room_number: string
   name: string
+  name_en?: string
   room_type: RoomType
   room_type_display: string
   description: string
+  description_en?: string
   photo: string | null
   capacity: number
   price_per_night: string
@@ -177,11 +179,13 @@ function RoomForm({ endpoint, room, onSaved }: {
   const fieldLabels: Record<string, string> = {
     room_number: t('ნომრის კოდი', 'Room number'),
     name: t('სახელი', 'Name'),
+    name_en: t('სახელი (EN)', 'Name (EN)'),
     room_type: t('ნომრის ტიპი', 'Room type'),
     capacity: t('ტევადობა', 'Capacity'),
     price_per_night: t('ღამის ფასი', 'Nightly rate'),
     photo: t('მთავარი ფოტო', 'Cover photo'),
     description: t('აღწერა', 'Description'),
+    description_en: t('აღწერა (EN)', 'Description (EN)'),
   }
 
   function changeRoomType(value: RoomType) {
@@ -275,6 +279,21 @@ function RoomForm({ endpoint, room, onSaved }: {
             <span>{t('აღწერა', 'Description')}</span>
             <textarea name="description" rows={3} defaultValue={room?.description} required className={inputClass} />
           </label>
+          <details className="rounded-lg border border-surface-border bg-canvas/60 p-3.5 lg:col-span-2">
+            <summary className="cursor-pointer text-sm font-medium text-brand">
+              {t('ინგლისური ვერსია (არასავალდებულო)', 'English translation (optional)')}
+            </summary>
+            <div className="mt-3 grid gap-3">
+              <label className="space-y-1 text-sm">
+                <span>{t('სახელი (EN)', 'Name (EN)')}</span>
+                <input name="name_en" maxLength={200} defaultValue={room?.name_en ?? ''} className={inputClass} />
+              </label>
+              <label className="space-y-1 text-sm">
+                <span>{t('აღწერა (EN)', 'Description (EN)')}</span>
+                <textarea name="description_en" rows={3} defaultValue={room?.description_en ?? ''} className={inputClass} />
+              </label>
+            </div>
+          </details>
           <label className="flex items-center gap-2 text-sm">
             {room ? (
               <><input type="checkbox" name="is_active" defaultChecked={room.is_active} className="size-4 accent-brand" /> {t('აქტიური ნომერი', 'Active room')}</>

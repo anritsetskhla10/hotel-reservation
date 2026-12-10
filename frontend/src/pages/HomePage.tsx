@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import RoomCard from '../components/RoomCard'
+import { CardGridSkeleton } from '../components/SkeletonCards'
 import { getJson } from '../lib/api'
 import { todayInTbilisi } from '../lib/bookingDates'
 import { useI18n } from '../lib/i18nContext'
@@ -295,7 +296,13 @@ export default function HomePage() {
         </div>
 
         {roomsError && <p role="alert">{t('გამორჩეული ნომრების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load featured rooms.')}</p>}
-        {!roomsError && rooms === null && <p role="status">{t('ნომრები იტვირთება…', 'Loading rooms…')}</p>}
+        {!roomsError && rooms === null && (
+          <CardGridSkeleton
+            count={3}
+            label={t('ნომრები იტვირთება…', 'Loading rooms…')}
+            columnsClass="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          />
+        )}
         {rooms?.length === 0 && <p>{t('გამორჩეული ნომრები ჯერ არ არის.', 'No featured rooms yet.')}</p>}
 
         {rooms && rooms.length > 0 && (

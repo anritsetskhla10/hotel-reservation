@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import BookingForm, { type BookingDates } from '../components/BookingForm'
 import PhotoGallery from '../components/PhotoGallery'
 import RoomAvailabilityCalendar from '../components/RoomAvailabilityCalendar'
+import { DetailPageSkeleton } from '../components/SkeletonCards'
 import { getJson } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useI18n } from '../lib/i18nContext'
@@ -134,7 +135,7 @@ function RoomDetails({ id }: { id: string }) {
 
       {errorCode === 'not_found' && <p role="alert">{t('ნომერი ვერ მოიძებნა.', 'Room not found.')}</p>}
       {errorCode === 'failed' && <p role="alert">{t('ნომრის ჩატვირთვა ვერ მოხერხდა.', 'Failed to load room.')}</p>}
-      {!errorCode && !room && <p role="status">{t('ნომერი იტვირთება…', 'Loading room…')}</p>}
+      {!errorCode && !room && <DetailPageSkeleton label={t('ნომერი იტვირთება…', 'Loading room…')} />}
 
       {room && (
         <>

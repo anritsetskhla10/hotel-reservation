@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import PhotoGallery from '../components/PhotoGallery'
 import RoomCard from '../components/RoomCard'
+import { CardGridSkeleton, DetailPageSkeleton } from '../components/SkeletonCards'
 import { getJson } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useI18n } from '../lib/i18nContext'
@@ -63,7 +64,7 @@ function HotelDetails({ id }: { id: string }) {
       </Link>
       {errorCode === 'not_found' && <p role="alert">{t('სასტუმრო ვერ მოიძებნა.', 'Hotel not found.')}</p>}
       {errorCode === 'failed' && <p role="alert">{t('სასტუმროს ჩატვირთვა ვერ მოხერხდა.', 'Failed to load hotel.')}</p>}
-      {!errorCode && !hotel && <p role="status">{t('სასტუმრო იტვირთება…', 'Loading hotel…')}</p>}
+      {!errorCode && !hotel && <DetailPageSkeleton label={t('სასტუმრო იტვირთება…', 'Loading hotel…')} />}
       {hotel && (
         <>
           <header className="flex flex-wrap items-start justify-between gap-4">
@@ -141,7 +142,13 @@ function HotelDetails({ id }: { id: string }) {
               <Link to={`/rooms?hotel=${hotel.id}`} className="d-button d-secondary">{t('გაფილტვრა თარიღებით', 'Filter by dates')}</Link>
             </div>
             {roomsError && <p role="alert" className="d-panel">{t('ნომრების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load rooms.')}</p>}
-            {!roomsError && rooms === null && <p role="status" className="d-panel">{t('ნომრები იტვირთება…', 'Loading rooms…')}</p>}
+            {!roomsError && rooms === null && (
+              <CardGridSkeleton
+                count={3}
+                label={t('ნომრები იტვირთება…', 'Loading rooms…')}
+                columnsClass="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+              />
+            )}
             {rooms?.length === 0 && <p className="d-panel">{t('ამ სასტუმროში ნომრები ჯერ არ არის გამოქვეყნებული.', 'No rooms published for this hotel yet.')}</p>}
             {rooms && rooms.length > 0 && (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

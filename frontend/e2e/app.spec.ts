@@ -31,11 +31,11 @@ const hotels: HotelDetail[] = [
     description_en: 'Cozy boutique hotel in Old Tbilisi.',
     latitude: '41.690812',
     longitude: '44.800715',
-    photo: null,
+    photo: '/favicon.svg',
     average_rating: 4.8,
     reviews_count: 12,
     amenities: [amenities[0], amenities[1]],
-    gallery: [],
+    gallery: [{ id: 1, image: '/favicon.svg', caption: 'შიდა ეზო' }],
   },
   {
     id: 2,
@@ -493,6 +493,17 @@ test('filters hotels by city, amenity, and rating, switches to map view, and use
 
   await expect(page.getByRole('heading', { name: 'ბათუმი პანორამა' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'სოლოლაკის ეზო' })).toHaveCount(0)
+
+  // სასტუმროს დეტალურ გვერდზე Lightbox-ის გახსნა და კლავიატურით ნავიგაცია
+  await page.goto('/hotels/1')
+  await page.getByRole('button', { name: 'ფოტოს სრულ ეკრანზე გახსნა' }).click()
+  const dialog = page.getByRole('dialog', { name: 'ფოტოს სრულეკრანიანი ხედი' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('1 / 2')
+  await page.keyboard.press('ArrowRight')
+  await expect(dialog).toContainText('2 / 2')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 })
 
 test('completes full guest flow: demo sign in, favorite, book room, voucher link, cancel upcoming, and submit review', async ({ page }) => {

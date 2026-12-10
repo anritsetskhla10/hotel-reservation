@@ -184,9 +184,12 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
 
   const fieldLabels: Record<string, string> = {
     name: t('სახელი', 'Name'),
+    name_en: t('სახელი (EN)', 'Name (EN)'),
     city: t('ქალაქი', 'City'),
     address: t('მისამართი', 'Address'),
+    address_en: t('მისამართი (EN)', 'Address (EN)'),
     description: t('აღწერა', 'Description'),
+    description_en: t('აღწერა (EN)', 'Description (EN)'),
     latitude: t('განედი (Latitude)', 'Latitude'),
     longitude: t('გრძედი (Longitude)', 'Longitude'),
     photo: t('მთავარი ფოტო', 'Cover photo'),
@@ -216,9 +219,12 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
           ? await sendWithCsrf(`${endpoint}${hotel.id}/`, 'PATCH', data)
           : await sendWithCsrf(`${endpoint}${hotel.id}/`, 'PATCH', {
             name: String(data.get('name') ?? ''),
+            name_en: String(data.get('name_en') ?? ''),
             city: Number(data.get('city')),
             address: String(data.get('address') ?? ''),
+            address_en: String(data.get('address_en') ?? ''),
             description: String(data.get('description') ?? ''),
+            description_en: String(data.get('description_en') ?? ''),
             latitude: rawLat || null,
             longitude: rawLng || null,
             is_active: data.get('is_active') === 'true',
@@ -304,6 +310,25 @@ function HotelForm({ cities, amenities, hotel, onSaved }: {
             <span>{t('გრძედი / Longitude (არასავალდებულო)', 'Longitude (optional)')}</span>
             <input name="longitude" type="number" step="0.000001" min="-180" max="180" placeholder="44.800715" defaultValue={hotel?.longitude ?? ''} className={inputClass} />
           </label>
+          <details className="rounded-lg border border-surface-border bg-canvas/60 p-3.5 sm:col-span-2">
+            <summary className="cursor-pointer text-sm font-medium text-brand">
+              {t('ინგლისური ვერსია (არასავალდებულო)', 'English translation (optional)')}
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-sm">
+                <span>{t('სახელი (EN)', 'Name (EN)')}</span>
+                <input name="name_en" maxLength={200} defaultValue={hotel?.name_en ?? ''} className={inputClass} />
+              </label>
+              <label className="space-y-1 text-sm">
+                <span>{t('მისამართი (EN)', 'Address (EN)')}</span>
+                <input name="address_en" maxLength={255} defaultValue={hotel?.address_en ?? ''} className={inputClass} />
+              </label>
+              <label className="space-y-1 text-sm sm:col-span-2">
+                <span>{t('აღწერა (EN)', 'Description (EN)')}</span>
+                <textarea name="description_en" rows={3} defaultValue={hotel?.description_en ?? ''} className={inputClass} />
+              </label>
+            </div>
+          </details>
           {amenities.length > 0 && (
             <fieldset className="space-y-2 sm:col-span-2">
               <legend className="text-sm font-medium">{t('კეთილმოწყობა', 'Amenities')}</legend>

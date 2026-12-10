@@ -5,6 +5,7 @@ import FilterSidebar from '../components/FilterSidebar'
 import Pagination from '../components/Pagination'
 import RoomCard from '../components/RoomCard'
 import RoomFilters from '../components/RoomFilters'
+import { CardGridSkeleton } from '../components/SkeletonCards'
 import { useI18n } from '../lib/i18nContext'
 import type { PaginatedResponse, Room } from '../types/api'
 
@@ -54,7 +55,7 @@ function RoomResults({
   if (error === 'invalid-params') return <p role="alert">{t('შეამოწმეთ ძებნის პარამეტრები.', 'Please check your search filters.')}</p>
   if (error === 'load-failed') return <p role="alert">{t('ნომრების ჩატვირთვა ვერ მოხერხდა.', 'Failed to load rooms.')}</p>
   if (error) return <p role="alert">{error}</p>
-  if (data === null) return <p role="status">{t('ნომრები იტვირთება…', 'Loading rooms…')}</p>
+  if (data === null) return <CardGridSkeleton count={6} label={t('ნომრები იტვირთება…', 'Loading rooms…')} />
   if (data.results.length === 0) return <p>{t('ნომრები ვერ მოიძებნა.', 'No rooms found.')}</p>
 
   return (
