@@ -728,6 +728,42 @@ class OwnerManagementAPITests(HotelsTestMixin, TestCase):
             call_command('seed_demo', stdout=out)
         self.assertEqual(Booking.objects.count(), bookings_after_first)
 
+        # --only-if-empty სწრაფად ტოვებს გაშვებას, როცა ბაზაში სასტუმროები უკვე არსებობს
+        skip_out = io.StringIO()
+        call_command('seed_demo', only_if_empty=True, stdout=skip_out)
+        self.assertIn('გამოტოვებულია', skip_out.getvalue())
+
+    def test_start_script_skips_demo_seed_by_default_and_when_populated(self):
+        import os
+        import start
+
+        # ნაგულისხმევად (RUN_DEMO_SEED არ არის მითითებული) seed_demo არ ეშვება
+        with (
+            patch.dict(os.environ, {}, clear=False),
+            patch('django.core.management.call_command') as mock_call,
+        ):
+            os.environ.pop('RUN_DEMO_SEED', None)
+            os.environ.pop('SEED_DEMO', None)
+            start.maybe_run_demo_seed()
+            mock_call.assert_not_called()
+
+        # RUN_DEMO_SEED=true ან ძველი SEED_DEMO=true ტოვებს seed_demo-ს, თუ სასტუმროები უკვე არსებობს
+        with (
+            patch.dict(os.environ, {'SEED_DEMO': 'true'}, clear=False),
+            patch('django.core.management.call_command') as mock_call,
+        ):
+            os.environ.pop('RUN_DEMO_SEED', None)
+            start.maybe_run_demo_seed()
+            mock_call.assert_not_called()
+
+        # RUN_DEMO_SEED=force ყოველთვის უშვებს seed_demo-ს
+        with (
+            patch.dict(os.environ, {'RUN_DEMO_SEED': 'force'}, clear=False),
+            patch('django.core.management.call_command') as mock_call,
+        ):
+            start.maybe_run_demo_seed()
+            mock_call.assert_called_once_with('seed_demo')
+
     def test_openapi_schema_and_swagger_docs_endpoints(self):
         schema_resp = self.client.get(reverse('api-schema'))
         self.assertEqual(schema_resp.status_code, status.HTTP_200_OK)

@@ -10,8 +10,8 @@ services:
         generateValue: true
       - key: DEBUG
         value: "False"
-      - key: SEED_DEMO
-        value: "true"
+      - key: RUN_DEMO_SEED
+        value: "false"
       - key: DATABASE_URL
         sync: false
       - key: CLOUDINARY_URL

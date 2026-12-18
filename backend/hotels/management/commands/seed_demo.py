@@ -36,9 +36,17 @@ class Command(BaseCommand):
             action='store_true',
             help='ანახლებს არსებული დემო სასტუმროებისა და ნომრების ფოტოებს.',
         )
+        parser.add_argument(
+            '--only-if-empty',
+            action='store_true',
+            help='ეშვება მხოლოდ მაშინ, თუ ბაზაში სასტუმროები ჯერ არ არის.',
+        )
 
     def handle(self, *args, **options):
         refresh_photos = options['refresh_photos']
+        if options['only_if_empty'] and not refresh_photos and Hotel.objects.exists():
+            self.stdout.write('დემო მონაცემები უკვე არსებობს — seed_demo გამოტოვებულია.')
+            return
 
         city_names = (
             'თბილისი',
