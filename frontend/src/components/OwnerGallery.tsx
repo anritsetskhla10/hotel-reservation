@@ -138,7 +138,7 @@ export default function OwnerGallery({ endpoint }: { endpoint: string }) {
           <legend className="text-base font-semibold">{t('დამატებითი ფოტოს ატვირთვა', 'Upload gallery photo')}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm sm:col-span-2">
-              <span>{t('ფოტო (JPEG, PNG ან WEBP, მაქს. 5 მბ)', 'Photo (JPEG, PNG or WEBP, max 5 MB)')}</span>
+              <span>{t('ფოტო (JPEG, PNG ან WEBP, მაქს. 4 მბ)', 'Photo (JPEG, PNG or WEBP, max 4 MB)')}</span>
               <input aria-label={t('ფოტო', 'Photo')} type="file" name="image" accept="image/jpeg,image/png,image/webp" required className="d-control" />
             </label>
             <label className="space-y-1 text-sm">

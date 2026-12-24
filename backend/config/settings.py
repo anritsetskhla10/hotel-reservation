@@ -16,6 +16,8 @@ from pathlib import Path
 import dj_database_url
 from dotenv import load_dotenv
 
+from config.hosts import platform_hosts
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -36,9 +38,8 @@ ALLOWED_HOSTS = [
     for host in os.environ.get('ALLOWED_HOSTS', '').split(',')
     if host.strip()
 ]
-RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
-if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+PLATFORM_HOSTS = platform_hosts(os.environ)
+ALLOWED_HOSTS += [host for host in PLATFORM_HOSTS if host not in ALLOWED_HOSTS]
 
 if DEBUG and not ALLOWED_HOSTS:
     ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
@@ -48,10 +49,10 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',')
     if origin.strip()
 ]
-if RENDER_EXTERNAL_HOSTNAME:
-    render_origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
-    if render_origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(render_origin)
+CSRF_TRUSTED_ORIGINS += [
+    f'https://{host}' for host in PLATFORM_HOSTS
+    if f'https://{host}' not in CSRF_TRUSTED_ORIGINS
+]
 
 
 # Application definition
@@ -113,6 +114,8 @@ if os.environ.get('DATABASE_URL'):
         'default': dj_database_url.parse(
             os.environ['DATABASE_URL'],
             conn_max_age=600,
+            # FAILURE: ბაზამ უმოქმედო კავშირი დახურა → მოთხოვნა ახალ კავშირს ხსნის
+            conn_health_checks=True,
             ssl_require=not DEBUG,
         )
     }
@@ -170,6 +173,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 FRONTEND_DIST = BASE_DIR / 'frontend_dist'
 if FRONTEND_DIST.is_dir():
     WHITENOISE_ROOT = FRONTEND_DIST
+WHITENOISE_USE_FINDERS = DEBUG or 'VERCEL' in os.environ
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'

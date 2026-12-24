@@ -42,10 +42,10 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: requirements.txt
 
       - name: Install dependencies
-        run: python -m pip install --upgrade pip && pip install -r backend/requirements.txt
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
       - name: Enable PostgreSQL btree_gist extension
         env:
@@ -61,7 +61,7 @@ jobs:
           python backend/manage.py makemigrations --check --dry-run
 
       - name: Run Django tests
-        run: python backend/manage.py test accounts hotels bookings --verbosity=2
+        run: python backend/manage.py test config accounts hotels bookings --verbosity=2
 
   frontend:
     runs-on: ubuntu-latest

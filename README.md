@@ -1,25 +1,23 @@
 # დარჩი · Hotel Reservation
 
 [![CI](https://github.com/anritsetskhla10/hotel-reservation/actions/workflows/ci.yml/badge.svg)](https://github.com/anritsetskhla10/hotel-reservation/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/demo-darchi.onrender.com-215b45)](https://darchi.onrender.com)
+[![Live Demo](https://img.shields.io/badge/demo-darchi--hotel.vercel.app-215b45)](https://darchi-hotel.vercel.app)
 
 „დარჩი“ არის სასტუმროებისა და ნომრების ძებნის, დაჯავშნისა და მფლობელის მხრიდან მართვის ფულსტეკ ვებაპლიკაცია. სტუმარი ეძებს სასტუმროებსა და ნომრებს ქალაქით, თარიღებითა და ფილტრებით, აგზავნის ჯავშნის მოთხოვნას და პასუხს პროფილში ნახულობს. სასტუმროს მფლობელი იმავე ინტერფეისიდან მართავს სასტუმროებს, ნომრებს, გალერეებსა და შემოსულ მოთხოვნებს.
 
 ## ცოცხალი დემო
 
-- **საიტი:** [https://darchi.onrender.com](https://darchi.onrender.com)
-- **API დოკუმენტაცია (Swagger UI):** [https://darchi.onrender.com/api/docs/](https://darchi.onrender.com/api/docs/)
+- **საიტი:** [https://darchi-hotel.vercel.app](https://darchi-hotel.vercel.app)
+- **API დოკუმენტაცია (Swagger UI):** [https://darchi-hotel.vercel.app/api/docs/](https://darchi-hotel.vercel.app/api/docs/)
 - **დემო სტუმარი:** `demo_guest` / `DemoGuest!2026`
 - **დემო მფლობელი:** `demo_owner` / `DemoOwner!2026`
-
-> უფასო ჰოსტინგის გამო 15 წუთიანი უმოქმედობის შემდეგ სერვისი იძინებს — პირველ გახსნაზე გაღვიძებას ~30 წამი სჭირდება.
 
 ## ტექნოლოგიები
 
 - **ბექენდი** — Python 3.14, Django 6.1, Django REST Framework, PostgreSQL 18 (`btree_gist`), `drf-spectacular` (OpenAPI/Swagger), `fpdf2` (PDF ვაუჩერები), WhiteNoise, Gunicorn.
 - **ფრონტენდი** — React 19, TypeScript, Vite 8, React Router 8, Tailwind CSS 4, Leaflet (OpenStreetMap), Oxlint, Playwright (E2E).
 - **ავთენტიფიკაცია და უსაფრთხოება** — Django-ს სესიები, HttpOnly/SameSite ქუქიები, CSRF დაცვა, DRF rate limiting (throttling) და სურათების მკაცრი ვალიდაცია.
-- **ინფრასტრუქტურა და CI** — Docker, Render, Neon PostgreSQL, Cloudinary და GitHub Actions CI.
+- **ინფრასტრუქტურა და CI** — Docker, Vercel, Neon PostgreSQL, Cloudinary და GitHub Actions CI.
 
 ## ძირითადი ფუნქციები
 
@@ -30,7 +28,7 @@
 - **ხელმისაწვდომობის კალენდარი და დაჯავშნა** — თვიური კალენდარი `Asia/Tbilisi` დროის სარტყლით, თარიღების შენარჩუნება ძებნიდან დეტალების გვერდამდე, ზუსტი ფასის გამოთვლა და საკონტაქტო მონაცემების ავტომატური შევსება შესული მომხმარებლისთვის.
 - **ვერიფიცირებული შეფასებები და რჩეულები** — დასრულებულ დადასტურებულ ჯავშანზე 1–5 ვარსკვლავიანი შეფასების დატოვება (`OneToOne`), საშუალო რეიტინგების ბაზის აგრეგაცია და რჩეული სასტუმროების სია (Wishlist).
 - **სტუმრის პროფილი** — პირადი ინფორმაციის რედაქტირება, პაროლის შეცვლა სესიის შენარჩუნებით, რჩეული სასტუმროები, ჯავშნების ნახვა (მომავალი / მოლოდინში / ისტორია), ქალაქით ფილტრაცია, გაუქმება შესვლის დღემდე და შეფასების დატოვება.
-- **მფლობელის კაბინეტი და ანალიტიკა** — სასტუმროებისა (კეთილმოწყობით) და ნომრების დამატება/რედაქტირება, სასტუმროს დროებითი გამორთვა (`is_active`), გალერეის ფოტოების მართვა (მაქს. 15 ფოტო, JPEG/PNG/WEBP, 5 მბ-მდე), შემოსული მოთხოვნების ფილტრაცია და ანალიტიკის დაშბორდი (შემოსავალი, თვიური დინამიკა, დადასტურების მაჩვენებელი, რეიტინგი).
+- **მფლობელის კაბინეტი და ანალიტიკა** — სასტუმროებისა (კეთილმოწყობით) და ნომრების დამატება/რედაქტირება, სასტუმროს დროებითი გამორთვა (`is_active`), გალერეის ფოტოების მართვა (მაქს. 15 ფოტო, JPEG/PNG/WEBP, 4 მბ-მდე), შემოსული მოთხოვნების ფილტრაცია და ანალიტიკის დაშბორდი (შემოსავალი, თვიური დინამიკა, დადასტურების მაჩვენებელი, რეიტინგი).
 - **შეტყობინებები და ადმინისტრირება** — ელფოსტის შეტყობინებები ჯავშნის სტატუსის ცვლილებებზე და Django Admin სასტუმროების მოდერაციისა და ჯავშნების მართვისთვის.
 
 ## არქიტექტურული გადაწყვეტილებები
@@ -84,7 +82,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
+python -m pip install -r requirements.txt
 python backend/manage.py migrate
 python backend/manage.py seed_demo
 python backend/manage.py runserver

@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from PIL import Image, UnidentifiedImageError
 
-MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024
 MAX_IMAGE_DIMENSION = 6000
 ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP'}
 MAX_GALLERY_PHOTOS = 15
@@ -11,7 +11,7 @@ MAX_GALLERY_PHOTOS = 15
 # ატვირთული სურათის ზომის, ფორმატისა და გარჩევადობის შემოწმება
 def validate_uploaded_image(file):
     if getattr(file, 'size', 0) > MAX_IMAGE_SIZE_BYTES:
-        raise ValidationError('ფოტოს ზომა არ უნდა აღემატებოდეს 5 მბ-ს.')
+        raise ValidationError('ფოტოს ზომა არ უნდა აღემატებოდეს 4 მბ-ს.')
 
     position = file.tell() if hasattr(file, 'tell') else None
     try:
