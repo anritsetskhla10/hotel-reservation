@@ -3,6 +3,17 @@
 [![CI](https://github.com/anritsetskhla10/hotel-reservation/actions/workflows/ci.yml/badge.svg)](https://github.com/anritsetskhla10/hotel-reservation/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/demo-darchi--hotel.vercel.app-215b45)](https://darchi-hotel.vercel.app)
 
+**In English:** Darchi is a hotel booking platform. Guests search hotels and rooms by city, dates and filters, send a booking request and follow it in their profile. Owners manage hotels, rooms, photos and requests from the same site. The interface is in Georgian and English.
+
+- **Live:** [darchi-hotel.vercel.app](https://darchi-hotel.vercel.app) (one-click demo login) · [API docs](https://darchi-hotel.vercel.app/api/docs/) · [How it works](https://portfolio-anri.vercel.app/en/projects/darchi-hotel-reservation)
+- **Backend:** Django, Django REST Framework, PostgreSQL. **Frontend:** React, TypeScript, Vite, Tailwind CSS. **CI:** Django tests, frontend tests and Playwright on GitHub Actions.
+- **No double bookings:** the service locks the room row with `select_for_update()`, and a PostgreSQL exclusion constraint rejects overlapping confirmed bookings even if another code path writes to the table.
+- **Run it:** `docker compose up --build -d`, then `docker compose exec backend python manage.py seed_demo`, and open http://localhost:8080.
+
+The rest of this README is in Georgian.
+
+---
+
 „დარჩი“ არის სასტუმროებისა და ნომრების ძებნის, დაჯავშნისა და მფლობელის მხრიდან მართვის ფულსტეკ ვებაპლიკაცია. სტუმარი ეძებს სასტუმროებსა და ნომრებს ქალაქით, თარიღებითა და ფილტრებით, აგზავნის ჯავშნის მოთხოვნას და პასუხს პროფილში ნახულობს. სასტუმროს მფლობელი იმავე ინტერფეისიდან მართავს სასტუმროებს, ნომრებს, გალერეებსა და შემოსულ მოთხოვნებს.
 
 ## ცოცხალი დემო
